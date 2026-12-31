@@ -38,7 +38,7 @@ export function Slider({ value, min, max, step = 1, onChange, unit, label }: { v
         style={{ ["--fill" as string]: `${pct}%` }}
         onChange={(e) => onChange(Number(e.target.value))}
       />
-      <div className="relative w-[68px] shrink-0">
+      <div className="relative w-[76px] shrink-0">
         <input
           type="number"
           aria-label={`${label} value`}
@@ -50,9 +50,9 @@ export function Slider({ value, min, max, step = 1, onChange, unit, label }: { v
             const n = Number(e.target.value);
             if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)));
           }}
-          className="h-7 w-full rounded-md border border-line bg-bg-elev pl-2 pr-6 text-right font-mono text-xs text-fg outline-none focus:border-accent/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          className="h-9 w-full rounded-md border border-line bg-bg-elev pl-2 pr-6 text-right font-mono text-xs text-fg outline-none focus:border-accent/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />
-        {unit && <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-subtle">{unit}</span>}
+        {unit && <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-xs text-subtle">{unit}</span>}
       </div>
     </div>
   );
@@ -63,10 +63,10 @@ export function ColorField({ value, onChange, label }: { value: string; onChange
   const alpha = /^#[0-9a-f]{8}$/i.test(value) ? value.slice(7) : "";
   return (
     <div className="flex items-center gap-2">
-      <label className="relative h-7 w-7 shrink-0 cursor-pointer overflow-hidden rounded-md border border-line-strong" style={{ background: value }}>
+      <label className="relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md border border-line-strong" style={{ background: value }}>
         <input type="color" aria-label={label} value={hex} onChange={(e) => onChange(e.target.value + alpha)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
       </label>
-      <Input value={value} onChange={(e) => onChange(e.target.value)} aria-label={`${label} hex`} className="h-7 font-mono text-xs" spellCheck={false} />
+      <Input value={value} onChange={(e) => onChange(e.target.value)} aria-label={`${label} hex`} className="h-9 font-mono text-xs" spellCheck={false} />
     </div>
   );
 }
@@ -93,7 +93,7 @@ function SpacingField({ value, onChange, max = 120 }: { value: SpacingValue; onC
       <div className="grid grid-cols-4 gap-1.5">
         {sides.map((s) => (
           <label key={s} className="block">
-            <span className="mb-0.5 block text-center text-[10px] uppercase tracking-wide text-subtle">{s[0]}</span>
+            <span className="mb-0.5 block text-center text-xs uppercase tracking-wide text-subtle">{s[0]}</span>
             <input
               type="number"
               min={0}
@@ -101,7 +101,7 @@ function SpacingField({ value, onChange, max = 120 }: { value: SpacingValue; onC
               aria-label={`Padding ${s}`}
               value={value[s]}
               onChange={(e) => onChange({ ...value, [s]: Math.max(0, Math.min(max, Number(e.target.value) || 0)) })}
-              className="h-7 w-full rounded-md border border-line bg-bg-elev text-center font-mono text-xs outline-none focus:border-accent/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+              className="h-9 w-full rounded-md border border-line bg-bg-elev text-center font-mono text-xs outline-none focus:border-accent/60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
             />
           </label>
         ))}
@@ -121,7 +121,7 @@ function SpacingField({ value, onChange, max = 120 }: { value: SpacingValue; onC
 function TypographyField({ value, onChange }: { value: TypographyValue; onChange: (v: TypographyValue) => void }) {
   return (
     <div className="space-y-2.5">
-      <Select ariaLabel="Font family" value={FONT_FAMILIES.some((f) => f.value === value.family) ? value.family : "inherit"} onChange={(family) => onChange({ ...value, family })} options={FONT_FAMILIES} className="h-8 text-xs" />
+      <Select ariaLabel="Font family" value={FONT_FAMILIES.some((f) => f.value === value.family) ? value.family : "inherit"} onChange={(family) => onChange({ ...value, family })} options={FONT_FAMILIES} className="h-9 text-xs" />
       <Row label="Size">
         <Slider label="Font size" min={8} max={160} value={value.size} onChange={(size) => onChange({ ...value, size })} unit="px" />
       </Row>
@@ -141,7 +141,7 @@ function TypographyField({ value, onChange }: { value: TypographyValue; onChange
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[56px_1fr] items-center gap-2">
-      <span className="text-[11px] text-subtle">{label}</span>
+      <span className="text-xs text-subtle">{label}</span>
       {children}
     </div>
   );
@@ -179,7 +179,7 @@ export function ControlField({
           max={control.max}
           step={control.step}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="h-8 font-mono text-xs"
+          className="h-9 font-mono text-xs"
         />
       );
       break;
@@ -190,13 +190,13 @@ export function ControlField({
       input = <Toggle label={label} checked={Boolean(value)} onChange={onChange} />;
       break;
     case "select":
-      input = <Select ariaLabel={label} value={String(value)} onChange={onChange} options={control.options} className="h-8 text-xs" />;
+      input = <Select ariaLabel={label} value={String(value)} onChange={onChange} options={control.options} className="h-9 text-xs" />;
       break;
     case "segmented":
       input = <Segmented size="sm" className="flex w-full" value={String(value)} onChange={onChange} options={control.options} />;
       break;
     case "text":
-      input = <Input aria-label={label} value={String(value)} maxLength={control.maxLength ?? 400} onChange={(e) => onChange(e.target.value)} className="h-8 text-xs" />;
+      input = <Input aria-label={label} value={String(value)} maxLength={control.maxLength ?? 400} onChange={(e) => onChange(e.target.value)} className="h-9 text-xs" />;
       break;
     case "textarea":
       input = <Textarea aria-label={label} value={String(value)} rows={control.rows ?? 4} onChange={(e) => onChange(e.target.value)} className="text-xs leading-5" />;
@@ -211,7 +211,7 @@ export function ControlField({
   return (
     <div className={cn("group/field", inline && "flex items-center justify-between gap-3")}>
       <div className={cn("flex items-center gap-1.5", !inline && "mb-1.5")}>
-        <span className={cn("text-xs font-semibold", modified ? "text-accent" : "text-muted")} title={control.description}>
+        <span className={cn("text-[13px] font-semibold", modified ? "text-accent" : "text-muted")} title={control.description}>
           {label}
         </span>
                 {modified && (

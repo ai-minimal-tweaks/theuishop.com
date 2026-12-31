@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { ComponentDocsRoute } from "@/components/shell/RouteParam";
 import { GridSkeleton } from "@/components/library/Skeletons";
-import { Footer } from "@/components/shell/Footer";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
 
 export function generateStaticParams() {
@@ -16,7 +15,6 @@ export default function DocsPage() {
       <Suspense fallback={<GridSkeleton count={2} />}>
         <ComponentDocsRoute />
       </Suspense>
-      <Footer />
     </>
   );
 }

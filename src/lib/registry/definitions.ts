@@ -160,8 +160,8 @@ const CORE_COMPONENTS: ComponentDefinition[] = [
     props: {
       title: ctl.text("Overlay title", "Aurora", "Content"),
       colorA: ctl.color("Primary colour", "#2f6bff", "Colours"),
-      colorB: ctl.color("Secondary colour", "#4fa3ff", "Colours"),
-      colorC: ctl.color("Tertiary colour", "#9fe03c", "Colours"),
+      colorB: ctl.color("Secondary colour", "#2673c9", "Colours"),
+      colorC: ctl.color("Tertiary colour", "#6fa52a", "Colours"),
       background: ctl.color("Background", "#05050a", "Colours"),
       intensity: ctl.slider("Intensity", 10, 100, 70, 1, "%", "Effect"),
       blur: ctl.slider("Blur", 0, 160, 70, 1, "px", "Effect"),
@@ -739,7 +739,7 @@ const CORE_COMPONENTS: ComponentDefinition[] = [
     props: {
       label: ctl.text("Label", "Get started", "Content"),
       fontSize: ctl.slider("Font size", 11, 24, 15, 1, "px", "Content"),
-      background: ctl.color("Background", "#0b0b10", "Style"),
+      background: ctl.color("Background", "#1d2130", "Style"),
       shimmerColor: ctl.color("Shimmer colour", "#2f6bff", "Style"),
       textColor: ctl.color("Text colour", "#ffffff", "Style"),
       radius: ctl.slider("Border radius", 0, 40, 14, 1, "px", "Style"),

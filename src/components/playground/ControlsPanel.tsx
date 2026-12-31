@@ -28,9 +28,9 @@ export function ControlsPanel({ def, values, onChange, onReset }: { def: Compone
     <div>
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-panel/95 px-4 py-2.5 backdrop-blur">
         <span className="text-xs text-subtle">
-          {Object.keys(def.props).length} properties{modifiedCount ? `, ${modifiedCount} changed` : ""}
+          {modifiedCount ? "Altered by you" : "As it comes"}
         </span>
-        <Button size="sm" variant="ghost" onClick={onReset} disabled={!modifiedCount} className="h-7 px-2 text-xs">
+        <Button size="sm" variant="ghost" onClick={onReset} disabled={!modifiedCount} className="h-9 px-2 text-xs">
           <RotateCcw size={12} /> Reset
         </Button>
       </div>

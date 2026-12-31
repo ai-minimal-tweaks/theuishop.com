@@ -6,7 +6,7 @@ import { motion, useInView, useReducedMotion, useScroll, useSpring, useTransform
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
 import { CATEGORIES, getDefaults, type ComponentDefinition, type PropValue, type PropValues } from "@/lib/schema";
 import { ComponentRenderer } from "../library/ComponentRenderer";
-import { ComponentCard, formatLine, LiveThumbnail } from "../library/ComponentCard";
+import { ComponentCard, formatLine, LiveThumbnail, SHELF_ITEM, SHELF_ROW } from "../library/ComponentCard";
 import { ControlsPanel } from "../playground/ControlsPanel";
 import { useExport } from "../playground/ExportPanel";
 import { CodeBlock } from "../ui/Code";
@@ -17,7 +17,6 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const Hero3D = dynamic(() => import("./Hero3D"), { ssr: false, loading: () => null });
 
-const TOTAL = BUILTIN_COMPONENTS.length;
 const byId = (id: string) => BUILTIN_COMPONENTS.find((c) => c.id === id)!;
 
 /* ============================ 1. SHOP WINDOW ============================ */
@@ -58,10 +57,10 @@ function Hero() {
         @media (prefers-reduced-motion: reduce) { .hero-letter { animation: none } }
       `}</style>
       <Hero3D className="absolute inset-0" />
-      <motion.div style={{ y: lift }} className="pointer-events-none relative z-10 mx-auto flex max-w-[1100px] flex-col items-center px-4 pb-14 pt-[218px] text-center text-ink md:pb-12 md:pt-[min(286px,34dvh)]">
-        <h1 className="display text-[11.6vw] sm:text-[68px] lg:text-[88px]">
+      <motion.div style={{ y: lift }} className="pointer-events-none relative z-10 mx-auto flex max-w-[1440px] flex-col items-center px-4 pb-9 pt-[204px] text-center text-ink lg:min-h-[min(540px,calc(100dvh-240px))] lg:items-start lg:justify-center lg:px-8 lg:py-10 lg:text-left">
+        <h1 className="display text-[11.4vw] sm:text-[64px] lg:text-[min(5.7vw,84px)]">
           <span className="pointer-events-auto">
-            <Bouncy text={`${TOTAL} components`} delay={0.25} />
+            <Bouncy text="Components that" delay={0.2} />
           </span>
           <br />
           <span className="pointer-events-auto relative inline-block">
@@ -76,17 +75,17 @@ function Hero() {
                 strokeLinejoin="round"
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ delay: 1.1, duration: 0.9, ease: [0.6, 0, 0.2, 1] }}
+                transition={{ delay: 0.95, duration: 0.8, ease: [0.6, 0, 0.2, 1] }}
               />
             </svg>
-            <Bouncy text="that can’t sit still" delay={0.5} />
+            <Bouncy text="can’t sit still" delay={0.42} />
           </span>
         </h1>
-        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85 }} className="mt-6 max-w-[540px] text-[17px] leading-7 text-[#26303f] md:text-[19px] md:leading-8">
+        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="mt-5 max-w-[480px] text-[17px] leading-7 text-[#26303f] lg:text-[19px] lg:leading-8">
           Pick one up. Poke it, stretch it, change its colour while it runs. When it feels right, take the code home.
         </motion.p>
-        <motion.div initial={{ opacity: 0, scale: 0.8, rotate: 6 }} animate={{ opacity: 1, scale: 1, rotate: -3 }} transition={{ delay: 1, type: "spring", stiffness: 260, damping: 13 }} className="pointer-events-auto mt-7">
-          <Link href="/components" className="slab px-9 py-4 text-[19px]">
+        <motion.div initial={{ opacity: 0, scale: 0.8, rotate: 6 }} animate={{ opacity: 1, scale: 1, rotate: -2 }} transition={{ delay: 0.85, type: "spring", stiffness: 260, damping: 13 }} className="pointer-events-auto mt-6 lg:mt-8">
+          <Link href="/components" className="slab px-8 py-3.5 text-[18px]">
             Start browsing
           </Link>
         </motion.div>
@@ -138,16 +137,16 @@ function Shelves() {
             </button>
           ))}
         </div>
-        <div id="shelf-panel" role="tabpanel" aria-labelledby={`shelf-${tab}`} key={tab} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 pt-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:p-0 lg:grid-cols-3 xl:grid-cols-4">
+        <div id="shelf-panel" role="tabpanel" aria-labelledby={`shelf-${tab}`} key={tab} className={cn(SHELF_ROW, "lg:grid-cols-3")}>
           {shelf.items.map((d, i) => (
-            <div key={d.id} className="w-[80vw] max-w-[330px] shrink-0 snap-center sm:w-auto sm:max-w-none">
+            <div key={d.id} className={SHELF_ITEM}>
               <ComponentCard def={d} index={i} />
             </div>
           ))}
         </div>
         <div className="mt-14 flex justify-center">
           <Link href="/components" className="slab slab-white px-8 py-3.5 text-[17px]">
-            See all {TOTAL}
+            See the whole shop
           </Link>
         </div>
       </div>
@@ -333,7 +332,7 @@ function Stack() {
 
 /* ============================== 5. AISLES ============================== */
 
-function AisleTile({ cat, index, progress }: { cat: { id: string; label: string; count: number; hero: ComponentDefinition; formats: string }; index: number; progress: MotionValue<number> }) {
+function AisleTile({ cat, index, progress }: { cat: { id: string; label: string; hero: ComponentDefinition; formats: string }; index: number; progress: MotionValue<number> }) {
   const [hover, setHover] = useState(false);
   const wide = useMediaQuery("(min-width: 1024px)", false);
   const reduce = useReducedMotion();
@@ -346,7 +345,6 @@ function AisleTile({ cat, index, progress }: { cat: { id: string; label: string;
         </div>
         <div className="mt-4 flex items-baseline justify-between gap-3 px-1">
           <span className="text-[16px] font-bold leading-tight tracking-[-0.03em] sm:text-[19px]">{cat.label}</span>
-          <span className="shrink-0 text-[15px] text-muted">{cat.count}</span>
         </div>
         <p className="mt-1 px-1 text-[13.5px] text-muted sm:text-[15px]">{cat.formats}</p>
       </Link>
@@ -363,7 +361,7 @@ function Aisles() {
       CATEGORIES.map((c) => {
         const items = BUILTIN_COMPONENTS.filter((d) => d.category === c.id).sort((a, b) => b.popularity - a.popularity);
         const formats = ["React", "HTML", "Tailwind"].filter((f) => items.some((d) => formatLine(d).includes(f))).join(", ");
-        return { ...c, count: items.length, hero: items[0], formats };
+        return { ...c, hero: items[0], formats };
       }).filter((c) => c.hero),
     [],
   );
@@ -383,13 +381,12 @@ function Aisles() {
 
 /* ============================== 6. RECEIPT ============================== */
 
-const DIALS = BUILTIN_COMPONENTS.reduce((n, d) => n + Object.keys(d.props).length, 0);
 const LINES: [string, string][] = [
-  ["Components, all moving", String(TOTAL)],
-  ["Dials to turn", String(DIALS)],
-  ["Aisles to get lost in", String(CATEGORIES.length)],
-  ["Formats to take home", "5"],
-  ["Accounts to create", "0"],
+  ["Live previews", "Always on"],
+  ["Dials to turn", "Plenty"],
+  ["React, HTML, Tailwind", "Included"],
+  ["JSON and ZIP", "Included"],
+  ["Account needed", "No"],
 ];
 /** Bar widths for the barcode. Fixed, so server and client agree. */
 const BARS = [3, 1, 2, 1, 1, 4, 1, 2, 3, 1, 1, 2, 4, 1, 1, 3, 2, 1, 1, 1, 3, 1, 4, 2, 1, 1, 2, 3, 1, 2, 1, 4, 1, 1, 3];
@@ -456,7 +453,7 @@ function Fly({ progress, from, children }: { progress: MotionValue<number>; from
 function LastOrders() {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end end"] });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
   const p = useSpring(scrollYProgress, { stiffness: 90, damping: 22 });
   const letters = useTransform(p, (v) => (reduce ? 1 : Math.min(1, v / 0.55)));
   const cord = useTransform(p, (v) => (reduce ? 1 : Math.min(1, Math.max(0, (v - 0.45) / 0.4))));

@@ -11,8 +11,7 @@ import { isBuiltin, useComponents } from "@/lib/registry";
 import { ControlsPanel } from "./ControlsPanel";
 import { PreviewStage } from "./PreviewStage";
 import { ExportPanel } from "./ExportPanel";
-import { ComponentCard, SaveButton, SourceBadge } from "../library/ComponentCard";
-import { Footer } from "../shell/Footer";
+import { ComponentCard, SaveButton, SHELF_ITEM, SHELF_ROW, SourceBadge } from "../library/ComponentCard";
 import { Button, cn, Segmented } from "../ui";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
@@ -92,7 +91,7 @@ export function Playground({ def }: { def: ComponentDefinition }) {
       {/* Desktop: three panels */}
       {isDesktop ? (
       <div className="grid min-h-0 flex-1 lg:grid lg:grid-cols-[300px_minmax(0,1fr)_380px] 2xl:grid-cols-[320px_minmax(0,1fr)_420px]">
-        <aside className="flex min-h-0 flex-col border-r border-line bg-panel">
+        <aside aria-label="Controls" className="flex min-h-0 flex-col border-r border-line bg-panel">
           <div className="border-b border-line p-2">
             <Segmented
               className="flex w-full"
@@ -107,10 +106,10 @@ export function Playground({ def }: { def: ComponentDefinition }) {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">{leftTab === "controls" ? controls : info}</div>
         </aside>
-        <main className="min-h-0 min-w-0">
+        <div className="min-h-0 min-w-0">
           <PreviewStage def={def} values={values} onSandboxError={onSandboxError} />
-        </main>
-        <aside className="flex min-h-0 flex-col border-l border-line bg-panel">
+        </div>
+        <aside aria-label="Code" className="flex min-h-0 flex-col border-l border-line bg-panel">
           <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
             <h2 className="text-[15px] font-bold">Take it home</h2>
           </div>
@@ -143,7 +142,6 @@ export function Playground({ def }: { def: ComponentDefinition }) {
       )}
     </div>
     <Related def={def} />
-    <Footer />
     </>
   );
 }
@@ -159,9 +157,11 @@ function Related({ def }: { def: ComponentDefinition }) {
     <section className="border-t border-line bg-mist px-4 py-14 md:px-8 md:py-20">
       <div className="mx-auto max-w-[1600px]">
         <h2 className="display mb-8 text-4xl md:text-5xl">Goes well with</h2>
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className={SHELF_ROW}>
           {items.map((d, i) => (
-            <ComponentCard key={d.id} def={d} index={i} />
+            <div key={d.id} className={SHELF_ITEM}>
+              <ComponentCard def={d} index={i} />
+            </div>
           ))}
         </div>
       </div>

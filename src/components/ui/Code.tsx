@@ -12,7 +12,7 @@ const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
 
 export type Lang = "tsx" | "json" | "html" | "css" | "js" | "bash" | "md" | "jsx" | "text";
 
-function useExtensions(lang: Lang) {
+function useExtensions(lang: Lang, label: string) {
   const [ext, setExt] = useState<unknown[]>([]);
   useEffect(() => {
     let cancelled = false;
@@ -23,13 +23,13 @@ function useExtensions(lang: Lang) {
       else if (lang === "css") e = [(await import("@codemirror/lang-css")).css()];
       else if (lang === "tsx" || lang === "jsx" || lang === "js") e = [(await import("@codemirror/lang-javascript")).javascript({ jsx: true, typescript: lang === "tsx" })];
       const { EditorView } = await import("@codemirror/view");
-      e.push(EditorView.lineWrapping);
+      e.push(EditorView.lineWrapping, EditorView.contentAttributes.of({ "aria-label": label }));
       if (!cancelled) setExt(e);
     })();
     return () => {
       cancelled = true;
     };
-  }, [lang]);
+  }, [lang, label]);
   return ext;
 }
 
@@ -51,7 +51,7 @@ export function CopyButton({ text, label = "Copy", toastLabel, className }: { te
         setDone(true);
         setTimeout(() => setDone(false), 1400);
       }}
-      className={cn("inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2 text-xs text-muted transition hover:text-fg", className)}
+      className={cn("inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2 text-xs text-muted transition hover:text-fg", className)}
     >
       {done ? <Check size={13} className="text-success" /> : <Copy size={13} />}
       {label}
@@ -60,7 +60,7 @@ export function CopyButton({ text, label = "Copy", toastLabel, className }: { te
 }
 
 export function CodeBlock({ code, lang, filename, maxHeight = 420, className }: { code: string; lang: Lang; filename?: string; maxHeight?: number; className?: string }) {
-  const ext = useExtensions(lang);
+  const ext = useExtensions(lang, `${filename ?? "Code"}, read only`);
   return (
     <div className={cn("on-ink shop-code overflow-hidden rounded-xl border border-line bg-bg", className)}>
       <div className="flex items-center justify-between border-b border-line px-3 py-2">
@@ -75,7 +75,7 @@ export function CodeBlock({ code, lang, filename, maxHeight = 420, className }: 
 }
 
 export function CodeEditor({ value, onChange, lang, height = 320, placeholder, ariaLabel }: { value: string; onChange: (v: string) => void; lang: Lang; height?: number; placeholder?: string; ariaLabel?: string }) {
-  const ext = useExtensions(lang);
+  const ext = useExtensions(lang, ariaLabel ?? "Code editor");
   return (
     <div className="on-ink shop-code overflow-hidden rounded-xl border border-line bg-bg focus-within:border-accent/50" aria-label={ariaLabel}>
       <CodeMirror value={value} onChange={onChange} theme="dark" height={`${height}px`} placeholder={placeholder} extensions={ext as never} basicSetup={{ lineNumbers: true, foldGutter: true }} />

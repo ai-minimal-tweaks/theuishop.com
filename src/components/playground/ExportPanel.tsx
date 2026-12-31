@@ -52,15 +52,16 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="grid grid-cols-2 gap-2 border-b border-line p-3">
-        <Button size="sm" variant="primary" onClick={() => copyText(exportJson(def, values), "Configuration JSON copied")}>
-          Copy JSON
-        </Button>
         <Button
           size="sm"
+          variant="primary"
           disabled={!file}
           onClick={() => file && copyText(file.code, `${file.filename} copied`)}
         >
           Copy code
+        </Button>
+        <Button size="sm" onClick={() => copyText(exportJson(def, values), "Configuration JSON copied")}>
+          Copy JSON
         </Button>
         <Button
           size="sm"
@@ -108,7 +109,7 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
       {files.length > 1 && (
         <div className="flex gap-1 overflow-x-auto px-3 pt-2">
           {files.map((f, i) => (
-            <button key={f.filename} onClick={() => setFileIdx(i)} className={cn("whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-[11px]", i === fileIdx ? "border-accent bg-accent/10 text-fg" : "border-line text-muted hover:text-fg")}>
+            <button key={f.filename} onClick={() => setFileIdx(i)} className={cn("whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-xs", i === fileIdx ? "border-accent bg-accent/10 text-fg" : "border-line text-muted hover:text-fg")}>
               {f.filename}
             </button>
           ))}
@@ -121,7 +122,7 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
           <div className={cn("transition-opacity", loading && "opacity-60")}>
             <CodeBlock code={file.code} lang={file.language === "md" ? "text" : file.language} filename={file.filename} maxHeight={2000} />
             {result?.notes?.map((n) => (
-              <p key={n} className="mt-2 text-[11px] text-subtle">
+              <p key={n} className="mt-2 text-xs text-subtle">
                 {n}
               </p>
             ))}

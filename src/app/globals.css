@@ -224,6 +224,19 @@ input[type="range"].shop-range::-moz-range-thumb {
   cursor: grab;
 }
 
+/* Fingers need bigger targets, and iPhones zoom the page on fields under 16px. */
+@media (pointer: coarse) {
+  input:not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  input[type="range"].shop-range::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

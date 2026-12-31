@@ -313,7 +313,7 @@ export function CreateWorkspace() {
         </aside>
 
         {/* Centre: preview */}
-        <main className="flex min-h-[420px] flex-col bg-mist">
+        <div className="flex min-h-[420px] flex-col bg-mist">
           <div className="flex items-center justify-between border-b border-line bg-bg/70 px-4 py-2 text-xs text-subtle">
             <span>Live preview · {mode === "declarative" ? "trusted primitives" : "sandboxed iframe"}</span>
             {jsonErrors.length ? <span className="text-danger">JSON invalid, showing the last valid version</span> : <span className="flex items-center gap-1 text-success"><Check size={12} /> Valid UCS v{SCHEMA_VERSION}</span>}
@@ -324,7 +324,7 @@ export function CreateWorkspace() {
             </div>
           </div>
           {sandboxError && <p className="border-t border-danger/20 bg-danger/10 px-4 py-2 font-mono text-xs text-danger">Sandbox: {sandboxError}</p>}
-        </main>
+        </div>
 
         {/* Right: JSON */}
         <aside className="flex min-h-0 flex-col border-t border-line bg-panel lg:border-l lg:border-t-0">

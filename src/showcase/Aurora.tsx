@@ -15,8 +15,8 @@ export type AuroraProps = {
 
 export default function Aurora({
   colorA = "#2f6bff",
-  colorB = "#4fa3ff",
-  colorC = "#9fe03c",
+  colorB = "#2673c9",
+  colorC = "#6fa52a",
   background = "#05050a",
   speed = 12,
   blur = 70,

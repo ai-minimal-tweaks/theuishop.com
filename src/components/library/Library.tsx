@@ -14,13 +14,10 @@ const selectCls =
   "shop-select h-11 cursor-pointer rounded-full border border-line-strong bg-white pl-4 pr-10 text-[14px] font-semibold text-fg outline-none transition-colors hover:border-ink focus-visible:border-accent";
 
 /** One aisle of the shop: a solid block of colour with white products standing on it. */
-function Aisle({ id, title, count, children }: { id: string; title: string; count: number; children: React.ReactNode }) {
+function Aisle({ id, title, children }: { id: string; title?: string; children: React.ReactNode }) {
   return (
-    <section className={cn("rounded-[28px] px-4 pb-8 pt-7 md:px-7 md:pb-10 md:pt-9", TONE_CLASS[toneOf(id)])}>
-      <div className="mb-6 flex items-baseline justify-between gap-4 md:mb-8">
-        <h2 className="display text-[30px] md:text-[44px]">{title}</h2>
-        <span className="text-[30px] font-bold tracking-[-0.045em] md:text-[44px]">{count}</span>
-      </div>
+    <section aria-label={title ? undefined : "Results"} className={cn("rounded-[28px] px-4 pb-8 md:px-7 md:pb-10", title ? "pt-7 md:pt-9" : "pt-4 md:pt-7", TONE_CLASS[toneOf(id)])}>
+      {title && <h2 className="display mb-6 text-[30px] md:mb-8 md:text-[44px]">{title}</h2>}
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">{children}</div>
     </section>
   );
@@ -42,12 +39,6 @@ export function Library() {
     else p.set(key, value);
     router.replace(`/components${p.toString() ? `?${p}` : ""}`, { scroll: false });
   };
-
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { all: all.length };
-    all.forEach((d) => (c[d.category] = (c[d.category] ?? 0) + 1));
-    return c;
-  }, [all]);
 
   const results = useMemo(() => {
     const terms = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -86,12 +77,16 @@ export function Library() {
       <div className="px-4 pb-6 pt-10 md:px-8 md:pt-14">
         <h1 className="display text-[13vw] sm:text-6xl md:text-[84px]">{activeLabel}</h1>
         <p className="mt-4 max-w-xl text-[17px] leading-7 text-muted">
-          {results.length} component{results.length === 1 ? "" : "s"}, all switched on. Point at one to set it off, open it to change everything about it.
+          Everything here is switched on. Point at a component to set it off, open it to change everything about it.
         </p>
       </div>
 
+      <p role="status" className="sr-only">
+        {results.length ? `Showing ${activeLabel}${q.trim() ? ` matching ${q.trim()}` : ""}` : "Nothing matches"}
+      </p>
+
       {/* Filters */}
-      <div className="sticky top-16 z-30 border-y border-line bg-paper">
+      <div className="z-30 border-y md:sticky md:top-16 border-line bg-paper">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 md:px-8">
           <div className="relative w-full min-w-[200px] sm:w-auto sm:flex-1">
             <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle" />
@@ -113,7 +108,7 @@ export function Library() {
               <option value="all">All categories</option>
               {CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.label} ({counts[c.id] ?? 0})
+                  {c.label}
                 </option>
               ))}
             </select>
@@ -159,7 +154,6 @@ export function Library() {
                   className={cn("flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] transition-colors", active ? "bg-ink font-bold text-paper" : "text-muted hover:bg-mist hover:text-fg")}
                 >
                   <span className="truncate">{c.label}</span>
-                  <span className="tabular-nums opacity-75">{counts[c.id] ?? 0}</span>
                 </button>
               );
             })}
@@ -172,13 +166,13 @@ export function Library() {
           ) : grouped ? (
             <div className="space-y-6 md:space-y-8">
               {sections.map((s) => (
-                <Aisle key={s.id} id={s.id} title={s.label} count={s.items.length}>
+                <Aisle key={s.id} id={s.id} title={s.label}>
                   {renderCards(s.items)}
                 </Aisle>
               ))}
             </div>
           ) : (
-            <Aisle key={category} id={category} title={q.trim() ? `Results for “${q.trim()}”` : activeLabel} count={results.length}>
+            <Aisle key={category} id={category} title={q.trim() ? `Results for “${q.trim()}”` : undefined}>
               {renderCards(results)}
             </Aisle>
           )}

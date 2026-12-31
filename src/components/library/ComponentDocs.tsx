@@ -47,10 +47,10 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
       <title>{`${def.name} documentation · The UI Shop`}</title>
       <nav className="hidden lg:sticky lg:top-24 lg:block lg:self-start" aria-label="On this page">
         <p className="mb-3 text-[15px] font-bold text-fg">On this page</p>
-        <ul className="space-y-1.5 border-l border-line">
+        <ul className="border-l border-line">
           {SECTIONS.map(([id, label]) => (
             <li key={id}>
-              <a href={`#${id}`} className="-ml-px block border-l border-transparent pl-3 text-[13px] text-muted hover:border-fg hover:text-fg">
+              <a href={`#${id}`} className="-ml-px block border-l border-transparent py-1.5 pl-3 text-[13px] text-muted hover:border-fg hover:text-fg">
                 {label}
               </a>
             </li>
@@ -100,7 +100,7 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
                   <tr key={k} className="border-b border-line last:border-0">
                     <td className="px-4 py-2.5">
                       <code className="font-mono text-xs text-fg">{k}</code>
-                      <div className="text-[11px] text-subtle">{c.label}</div>
+                      <div className="text-xs text-subtle">{c.label}</div>
                     </td>
                     <td className="px-4 py-2.5 text-muted">{c.type}</td>
                     <td className="max-w-[220px] truncate px-4 py-2.5 font-mono text-xs text-muted">{JSON.stringify(c.default)}</td>

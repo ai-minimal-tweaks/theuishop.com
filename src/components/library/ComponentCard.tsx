@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { motion } from "motion/react";
 import type { ComponentDefinition, ExportFormat, PropValues } from "@/lib/schema";
@@ -11,6 +11,31 @@ import { availableFormats } from "@/lib/export";
 import { HEAVY_COMPONENTS } from "@/lib/registry/implementations";
 import { ComponentRenderer, isFill } from "./ComponentRenderer";
 import { cn } from "../ui";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+
+/** A row of cards: swipeable on phones, a grid from there up. */
+export const SHELF_ROW = "-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 pt-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:p-0 xl:grid-cols-4";
+export const SHELF_ITEM = "w-[80vw] max-w-[330px] shrink-0 snap-center sm:w-auto sm:max-w-none";
+
+/** Small pieces are shown closer up, and long openings are skipped, so every thumbnail reads at a glance. */
+const THUMB: Record<string, { zoom?: number; values?: PropValues }> = {
+  "magnetic-button": { zoom: 1.5 },
+  "shimmer-button": { zoom: 2.1 },
+  "toggle-switch": { zoom: 1.9 },
+  "orbit-loader": { zoom: 1.9 },
+  dock: { zoom: 1.6 },
+  "animated-tabs": { zoom: 1.5 },
+  "search-bar": { zoom: 1.6 },
+  "newsletter-input": { zoom: 1.45 },
+  "glass-card": { zoom: 1.35 },
+  "spotlight-card": { zoom: 1.35 },
+  // These draw on a canvas; a smaller stage means far fewer pixels for the same picture.
+  "zero-gravity": { zoom: 1.6, values: { entrance: false } },
+  "koi-pond": { zoom: 1.6 },
+  "cheering-crowd": { zoom: 1.6 },
+  "wardrobe-rail": { zoom: 1.35 },
+  "glass-carousel": { zoom: 1.4 },
+};
 
 /** Previews start one after another, so a row of WebGL pieces never lands in a single frame. */
 const START_GAP = 110;
@@ -35,11 +60,16 @@ export function LiveThumbnail({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [box, setBox] = useState({ scale: 0.5, height: def.preview.height });
+  const [box, setBox] = useState({ scale: 0.5, width: def.preview.width, height: def.preview.height });
   const [ownHover, setOwnHover] = useState(false);
   const [replay, setReplay] = useState(0);
   const hovered = active ?? ownHover;
   const fill = isFill(def);
+  const touch = useMediaQuery("(hover: none)", false);
+  const thumb = THUMB[def.id];
+  const stageW = def.preview.width / (thumb?.zoom ?? 1);
+  const stageH = def.preview.height / (thumb?.zoom ?? 1);
+  const shown = useMemo(() => ({ ...getDefaults(def), ...thumb?.values, ...values }), [def, thumb, values]);
   const heavy = def.render.kind === "registered" && HEAVY_COMPONENTS.has(def.render.componentKey);
 
   // Replay entrance animations each time hover starts.
@@ -58,7 +88,8 @@ export function LiveThumbnail({
         clearTimeout(timer);
         if (!e.isIntersecting) return setVisible(false);
         const now = performance.now();
-        const at = Math.max(now, nextStart);
+        // Capped, so cards passed in a fast scroll do not hold up the ones you stop at.
+        const at = Math.min(Math.max(now, nextStart), now + 500);
         nextStart = at + START_GAP;
         timer = setTimeout(() => setVisible(true), at - now);
       },
@@ -69,8 +100,8 @@ export function LiveThumbnail({
       const { width, height } = e.contentRect;
       if (!width || !height) return;
       // Full-bleed pieces take the shape of the frame; the rest are fitted inside it.
-      const scale = fill ? width / def.preview.width : Math.min(width / def.preview.width, height / def.preview.height);
-      setBox({ scale, height: fill ? height / scale : def.preview.height });
+      const scale = fill ? width / stageW : Math.min(width / stageW, height / stageH);
+      setBox({ scale, width: fill ? stageW : width / scale, height: height / scale });
     });
     ro.observe(el);
     return () => {
@@ -78,9 +109,9 @@ export function LiveThumbnail({
       io.disconnect();
       ro.disconnect();
     };
-  }, [def.preview.width, def.preview.height, fill]);
+  }, [stageW, stageH, fill]);
 
-  const live = visible && (!heavy || hovered);
+  const live = visible && (!heavy || hovered || touch);
   return (
     <div
       ref={ref}
@@ -92,11 +123,11 @@ export function LiveThumbnail({
       {live ? (
         <div
           className={cn("absolute left-1/2 top-1/2", !hovered && "pointer-events-none")}
-          style={{ width: def.preview.width, height: box.height, transform: `translate(-50%,-50%) scale(${box.scale})` }}
+          style={{ width: box.width, height: box.height, transform: `translate(-50%,-50%) scale(${box.scale})` }}
           aria-hidden
           inert={!hovered}
         >
-          <ComponentRenderer key={replay} def={def} values={values ?? getDefaults(def)} />
+          <ComponentRenderer key={replay} def={def} values={shown} />
         </div>
       ) : (
         <div className="absolute inset-0 grid place-items-center">

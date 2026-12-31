@@ -36,11 +36,11 @@ export function Footer() {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
             {GROUPS.map((col) => (
               <div key={col.title} className={col.title === "Browse" ? "col-span-2 sm:col-span-1" : ""}>
-                <p className="mb-4 text-[15px] font-bold text-fg">{col.title}</p>
-                <ul className={col.title === "Browse" ? "grid grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-1" : "space-y-2.5"}>
+                <p className="mb-2 text-[15px] font-bold text-fg">{col.title}</p>
+                <ul className={col.title === "Browse" ? "grid grid-cols-2 gap-x-6 sm:grid-cols-1" : ""}>
                   {col.links.map(([href, label]) => (
                     <li key={href}>
-                      <Link href={href} className="text-[15px] text-muted transition-colors hover:text-lime">
+                      <Link href={href} className="block py-[7px] text-[15px] text-muted transition-colors hover:text-lime">
                         {label}
                       </Link>
                     </li>

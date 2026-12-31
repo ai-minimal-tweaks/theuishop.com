@@ -7,6 +7,7 @@ import { useComponents } from "@/lib/registry";
 import { categoryLabel } from "@/lib/schema";
 import { PAGES, OPEN_COMMAND_EVENT as EVENT } from "./nav";
 import { Kbd } from "../ui";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 
 export function CommandPalette() {
@@ -16,12 +17,16 @@ export function CommandPalette() {
   const router = useRouter();
   const all = useComponents();
   const inputRef = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useFocusTrap(panel, open);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen((o) => !o);
+      } else if (e.key === "Escape") {
+        setOpen(false);
       } else if (e.key === "/" && !/input|textarea|select/i.test((e.target as HTMLElement)?.tagName) && !(e.target as HTMLElement)?.isContentEditable) {
         e.preventDefault();
         setOpen(true);
@@ -66,7 +71,9 @@ export function CommandPalette() {
       {open && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="fixed inset-0 z-[90] flex items-start justify-center bg-ink/55 p-4 pt-[14vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
           <motion.div
+            ref={panel}
             role="dialog"
+            aria-modal="true"
             aria-label="Search"
             initial={{ opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -85,7 +92,6 @@ export function CommandPalette() {
                   setActive(0);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") setOpen(false);
                   if (e.key === "ArrowDown") {
                     e.preventDefault();
                     setActive((a) => Math.min(a + 1, results.length - 1));

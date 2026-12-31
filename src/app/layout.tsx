@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { TopNav } from "@/components/shell/TopNav";
+import { Footer } from "@/components/shell/Footer";
 import { Logo } from "@/components/shell/Logo";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { Toaster } from "@/components/ui/Toaster";
@@ -44,9 +45,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <TopNav />
         </Suspense>
-        <div id="main" className="flex flex-1 flex-col">
+        <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {children}
-        </div>
+        </main>
+        <Footer />
         <CommandPalette />
         <Toaster />
       </body>

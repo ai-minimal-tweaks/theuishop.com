@@ -5,7 +5,7 @@ import { actions, toast, useHydrated, useStore } from "@/lib/store";
 import { useComponents } from "@/lib/registry";
 import { downloadBlob, exportBag } from "@/lib/export";
 import { getDefaults, sanitizeValues, type ComponentDefinition } from "@/lib/schema";
-import { ComponentCard, formatLine, LiveThumbnail } from "./ComponentCard";
+import { ComponentCard, formatLine, LiveThumbnail, SHELF_ITEM, SHELF_ROW } from "./ComponentCard";
 import { GridSkeleton } from "./Skeletons";
 import { Button } from "../ui";
 
@@ -102,9 +102,11 @@ export function SavedPage() {
                 Clear
               </Button>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className={SHELF_ROW}>
               {recentDefs.map((d, i) => (
-                <ComponentCard key={d.id} def={d} index={i} />
+                <div key={d.id} className={SHELF_ITEM}>
+                  <ComponentCard def={d} index={i} />
+                </div>
               ))}
             </div>
           </div>

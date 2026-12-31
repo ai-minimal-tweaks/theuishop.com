@@ -2,6 +2,7 @@
 import { forwardRef, useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 
 export function cn(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -19,8 +20,8 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ 
       {...rest}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold transition-all duration-150 disabled:pointer-events-none disabled:opacity-40 active:scale-[.98]",
-        size === "sm" && "h-8 px-3 text-[13px]",
-        size === "md" && "h-9 px-3.5 text-sm",
+        size === "sm" && "h-9 px-3 text-[13px]",
+        size === "md" && "h-10 px-4 text-sm",
         size === "lg" && "h-11 px-5 text-[15px]",
         size === "icon" && "h-9 w-9",
         variant === "primary" && "bg-fg text-bg hover:bg-fg/85",
@@ -104,7 +105,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = "
           onClick={() => onChange(o.value)}
           className={cn(
             "flex flex-1 items-center justify-center gap-1.5 rounded-md font-medium transition-colors",
-            size === "sm" ? "h-7 px-2 text-xs" : "h-8 px-3 text-[13px]",
+            size === "sm" ? "h-9 px-2.5 text-[13px]" : "h-10 px-3 text-sm",
             value === o.value ? "bg-fg text-bg" : "text-muted hover:text-fg",
           )}
         >
@@ -124,6 +125,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
     ref.current?.querySelector<HTMLElement>("input,button,textarea,select")?.focus();
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+  useFocusTrap(ref, open);
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-start justify-center bg-ink/55 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

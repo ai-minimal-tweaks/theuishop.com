@@ -13,7 +13,7 @@ const VIEWPORTS = [
 ] as const;
 
 const BACKGROUNDS = [
-  { id: "default", label: "Component default", css: "" },
+  { id: "default", label: "Original background", css: "" },
   { id: "black", label: "Black", css: "#000000" },
   { id: "dark", label: "Dark", css: "#111116" },
   { id: "light", label: "Light", css: "#f4f4f5" },
@@ -86,34 +86,32 @@ export function PreviewStage({ def, values, onSandboxError }: { def: ComponentDe
               key={v.id}
               role="radio"
               aria-checked={vp === v.id}
-              title={v.w ? `${v.label} · ${v.w}px` : "Fit to panel"}
+              aria-label={v.label}
+              title={v.w ? `${v.label}, ${v.w}px` : "Fit to panel"}
               onClick={() => {
                 setVp(v.id);
                 setSize(null);
               }}
-              className={cn("flex h-7 items-center gap-1.5 rounded-md px-2 text-xs transition", vp === v.id ? "bg-fg text-bg" : "text-muted hover:text-fg")}
+              className={cn("flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-md px-2.5 text-[13px] transition", vp === v.id ? "bg-fg text-bg" : "text-muted hover:text-fg")}
             >
-              <v.icon size={13} />
-              <span className="hidden xl:inline">{v.label}</span>
+              <v.icon size={15} />
+              <span className="hidden 2xl:inline">{v.label}</span>
             </button>
           ))}
         </div>
-        <span className="font-mono text-[11px] text-subtle">{size ? `${size.w}×${size.h}` : viewport.w ? `${viewport.w}px` : "auto"}</span>
+        <span className="hidden font-mono text-xs text-subtle sm:inline">{size ? `${size.w}×${size.h}` : viewport.w ? `${viewport.w}px` : ""}</span>
         <div className="ml-auto flex items-center gap-1.5">
-          <div className="flex items-center gap-1" role="radiogroup" aria-label="Preview background">
-            {BACKGROUNDS.map((b) => (
-              <button
-                key={b.id}
-                role="radio"
-                aria-checked={bg === b.id}
-                title={b.label}
-                aria-label={`Background: ${b.label}`}
-                onClick={() => setBg(b.id)}
-                className={cn("h-6 w-6 rounded-full border-2 transition", bg === b.id ? "border-white ring-2 ring-ink" : "border-line-strong hover:border-ink", b.id === "checker" && "bg-checker", b.id === "grid" && "bg-grid")}
-                style={b.id === "default" ? { background: def.preview.background } : b.css && !["checker", "grid"].includes(b.css) ? { background: b.css } : undefined}
-              />
-            ))}
-            <label title="Custom colour" className={cn("relative h-6 w-6 cursor-pointer overflow-hidden rounded-full border-2", bg === "custom" ? "border-white ring-2 ring-ink" : "border-line-strong")} style={{ background: "conic-gradient(#ff6b6b,#ffd166,#d7ff81,#7ea9de,#c9b2f7,#ff6b6b)" }}>
+          <div className="flex items-center gap-2">
+            <select aria-label="Preview background" value={bg} onChange={(e) => setBg(e.target.value)} className="shop-select h-9 cursor-pointer rounded-lg border border-line-strong bg-white pl-3 pr-9 text-[13px] font-semibold text-ink outline-none hover:border-ink focus-visible:border-accent">
+              {BACKGROUNDS.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+              <option value="custom">Custom colour</option>
+            </select>
+            {bg === "custom" && (
+            <label title="Custom colour" className="relative h-9 w-9 cursor-pointer overflow-hidden rounded-lg border border-line-strong" style={{ background: custom }}>
               <input
                 type="color"
                 aria-label="Custom background colour"
@@ -125,13 +123,13 @@ export function PreviewStage({ def, values, onSandboxError }: { def: ComponentDe
                 className="absolute inset-0 cursor-pointer opacity-0"
               />
             </label>
+            )}
           </div>
-          <span className="mx-1 h-4 w-px bg-line" />
-          <button title="Replay animation" aria-label="Replay animation" onClick={() => setReplay((r) => r + 1)} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-fg/5 hover:text-fg">
-            <RefreshCw size={14} />
+          <button title="Replay animation" aria-label="Replay animation" onClick={() => setReplay((r) => r + 1)} className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-fg/5 hover:text-fg">
+            <RefreshCw size={16} />
           </button>
-          <button title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen preview"} onClick={toggleFullscreen} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-fg/5 hover:text-fg">
-            {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          <button title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen preview"} onClick={toggleFullscreen} className="grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-fg/5 hover:text-fg">
+            {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </button>
         </div>
       </div>

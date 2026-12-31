@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/ui/Code";
-import { Footer } from "@/components/shell/Footer";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
 import { CATEGORIES, SCHEMA_VERSION } from "@/lib/schema";
 
@@ -167,10 +166,10 @@ export default function DocsPage() {
       <div className="mx-auto grid w-full max-w-[1200px] gap-12 px-4 py-12 md:px-6 lg:grid-cols-[220px_1fr]">
         <nav className="hidden lg:sticky lg:top-20 lg:block lg:self-start" aria-label="Documentation">
           <p className="mb-3 text-[15px] font-bold text-fg">On this page</p>
-          <ul className="space-y-1.5 border-l border-line">
+          <ul className="border-l border-line">
             {TOC.map(([id, label]) => (
               <li key={id}>
-                <a href={`#${id}`} className="-ml-px block border-l border-transparent pl-3 text-[13.5px] text-muted hover:border-fg hover:text-fg">
+                <a href={`#${id}`} className="-ml-px block border-l border-transparent py-1.5 pl-3 text-[13.5px] text-muted hover:border-fg hover:text-fg">
                   {label}
                 </a>
               </li>
@@ -357,7 +356,6 @@ export default function DocsPage() {
           </section>
         </article>
       </div>
-      <Footer />
     </>
   );
 }

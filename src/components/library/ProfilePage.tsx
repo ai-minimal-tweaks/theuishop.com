@@ -23,10 +23,10 @@ export function ProfilePage() {
       <section className="flex flex-wrap items-center gap-5">
         <Avatar size={72} />
         <div>
-          <h1 className="display text-5xl md:text-7xl">{profile.name}</h1>
-          <p className="text-sm text-muted">@{profile.handle}, shopping from this browser</p>
+          <h1 className="display text-5xl md:text-7xl">{profile.name || "Guest"}</h1>
+          <p className="mt-2 text-[15px] text-muted">@{profile.handle}, shopping from this browser</p>
         </div>
-        <div className="ml-auto grid grid-cols-2 gap-3">
+        <div className="grid w-full grid-cols-2 gap-3 md:ml-auto md:w-auto">
           {[
             { label: "In your bag", value: saved.length, href: "/saved" },
             { label: "Made by you", value: userComponents.length, href: "#mine" },
@@ -57,13 +57,13 @@ export function ProfilePage() {
         <p className="mb-6 text-sm text-muted">Everything is stored locally in this browser. Back it up or move it with a workspace export.</p>
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Display name">
-            <Input value={profile.name} maxLength={40} onChange={(e) => actions.updateProfile({ name: e.target.value || "Guest" })} />
+            <Input value={profile.name} maxLength={40} onChange={(e) => actions.updateProfile({ name: e.target.value })} onBlur={(e) => !e.target.value.trim() && actions.updateProfile({ name: "Guest" })} />
           </Field>
           <Field label="Handle">
             <Input value={profile.handle} maxLength={24} onChange={(e) => actions.updateProfile({ handle: e.target.value.replace(/[^\w-]/g, "").toLowerCase() })} />
           </Field>
           <Field label={`Avatar colour, ${profile.hue}°`}>
-            <input type="range" className="shop-range mt-3 w-full" min={0} max={360} value={profile.hue} style={{ ["--fill" as string]: `${(profile.hue / 360) * 100}%` }} onChange={(e) => actions.updateProfile({ hue: Number(e.target.value) })} aria-label="Avatar hue" />
+            <input type="range" className="shop-range mt-3 w-full" min={0} max={360} value={profile.hue} style={{ ["--fill" as string]: `${(profile.hue / 360) * 100}%` }} onChange={(e) => actions.updateProfile({ hue: Number(e.target.value) })} aria-label="Avatar colour" />
           </Field>
         </div>
         <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-6">
@@ -106,7 +106,7 @@ export function ProfilePage() {
           </Button>
           <Button
             variant="danger"
-            className="ml-auto"
+            className="sm:ml-auto"
             onClick={() => {
               if (!confirm("Reset all local data? Saved items, configs and your components will be removed.")) return;
               actions.resetAll();

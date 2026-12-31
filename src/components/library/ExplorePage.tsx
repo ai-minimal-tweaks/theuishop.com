@@ -191,7 +191,7 @@ export function ExplorePage() {
             <div key={c.id}>
               <GalleryFrame def={c.hero} index={i} compact />
               <Link href={`/components?category=${c.id}`} className="mt-4 inline-block text-[17px] font-bold tracking-[-0.02em] underline decoration-2 underline-offset-4 hover:text-cobalt-deep">
-                {c.label} ({c.items.length})
+                {c.label}
               </Link>
             </div>
           ))}

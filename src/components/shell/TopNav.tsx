@@ -10,6 +10,7 @@ import { useComponents } from "@/lib/registry";
 import { CATEGORIES } from "@/lib/schema";
 import { LiveThumbnail } from "../library/ComponentCard";
 import { cn } from "../ui";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { NAV, openCommandPalette, TONE_CLASS, toneOf } from "./nav";
 
 export function Avatar({ size = 32 }: { size?: number }) {
@@ -106,8 +107,8 @@ function useCategories() {
     () =>
       CATEGORIES.map((c) => {
         const items = all.filter((d) => d.category === c.id).sort((a, b) => b.popularity - a.popularity);
-        return { ...c, count: items.length, hero: items[0] };
-      }).filter((c) => c.count),
+        return { ...c, hero: items[0] };
+      }).filter((c) => c.hero),
     [all],
   );
 }
@@ -117,7 +118,6 @@ function BrowsePanel({ onNavigate }: { onNavigate: () => void }) {
   const cats = useCategories();
   const [active, setActive] = useState("3d");
   const shown = cats.find((c) => c.id === active) ?? cats[0];
-  const total = cats.reduce((n, c) => n + c.count, 0);
   return (
     <div className="mx-auto grid w-full max-w-[1440px] grid-cols-[1.35fr_1fr] gap-4 px-6 pb-7 pt-3">
       <div className="grid grid-cols-4 grid-rows-[1fr_1fr_auto] gap-3">
@@ -129,18 +129,17 @@ function BrowsePanel({ onNavigate }: { onNavigate: () => void }) {
               onMouseEnter={() => setActive(c.id)}
               onFocus={() => setActive(c.id)}
               className={cn(
-                "flex h-full min-h-[132px] flex-col justify-between rounded-[18px] border-[1.5px] p-4 transition-[transform,border-color] duration-200",
+                "flex h-full min-h-[118px] flex-col justify-end rounded-[18px] border-[1.5px] p-4 transition-[transform,border-color] duration-200",
                 TONE_CLASS[toneOf(c.id)],
                 active === c.id ? "-translate-y-1 border-ink" : "border-transparent",
               )}
             >
-              <span className="text-[34px] font-bold leading-none tracking-[-0.05em]">{c.count}</span>
-              <span className="text-[15px] font-bold leading-tight tracking-[-0.02em]">{c.label}</span>
+              <span className="text-[18px] font-bold leading-[1.1] tracking-[-0.03em]">{c.label}</span>
             </Link>
           </motion.div>
         ))}
         <Link href="/components" onClick={onNavigate} className="col-span-4 flex items-center justify-between rounded-[18px] border border-line-strong bg-panel px-5 py-4 text-[15px] font-bold transition-colors hover:border-ink hover:bg-mist">
-          See all {total} components
+          See all components
           <span className="font-normal text-muted">Everything in one long aisle</span>
         </Link>
       </div>
@@ -158,6 +157,8 @@ function BrowsePanel({ onNavigate }: { onNavigate: () => void }) {
 }
 
 function MobileMenu({ onClose, isActive }: { onClose: () => void; isActive: (href: string) => boolean }) {
+  const panel = useRef<HTMLElement>(null);
+  useFocusTrap(panel);
   const cats = useCategories();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -171,6 +172,7 @@ function MobileMenu({ onClose, isActive }: { onClose: () => void; isActive: (hre
   }, [onClose]);
   return (
     <motion.nav
+      ref={panel}
       aria-label="Mobile"
       initial={{ y: "-100%" }}
       animate={{ y: 0 }}
@@ -187,9 +189,8 @@ function MobileMenu({ onClose, isActive }: { onClose: () => void; isActive: (hre
       <div className="grid grid-cols-2 gap-2.5 px-4 pt-2">
         {cats.map((c, i) => (
           <motion.div key={c.id} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.03 }}>
-            <Link href={`/components?category=${c.id}`} onClick={onClose} className={cn("flex h-[104px] flex-col justify-between rounded-2xl p-3.5", TONE_CLASS[toneOf(c.id)])}>
-              <span className="text-2xl font-bold leading-none tracking-[-0.05em]">{c.count}</span>
-              <span className="text-[14px] font-bold leading-tight">{c.label}</span>
+            <Link href={`/components?category=${c.id}`} onClick={onClose} className={cn("flex h-[84px] flex-col justify-end rounded-2xl p-3.5", TONE_CLASS[toneOf(c.id)])}>
+              <span className="text-[16px] font-bold leading-[1.1] tracking-[-0.02em]">{c.label}</span>
             </Link>
           </motion.div>
         ))}

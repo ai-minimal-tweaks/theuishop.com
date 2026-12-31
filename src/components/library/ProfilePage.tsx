@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Bookmark, Download, Layers, RotateCcw, Upload } from "lucide-react";
+import { Download, RotateCcw, Upload } from "lucide-react";
 import { useRef } from "react";
 import { actions, toast, useHydrated, useStore } from "@/lib/store";
 import { useComponents } from "@/lib/registry";
@@ -23,25 +23,24 @@ export function ProfilePage() {
       <section className="flex flex-wrap items-center gap-5">
         <Avatar size={72} />
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{profile.name}</h1>
-          <p className="text-sm text-muted">@{profile.handle} · local workspace</p>
+          <h1 className="display text-5xl md:text-7xl">{profile.name}</h1>
+          <p className="text-sm text-muted">@{profile.handle}, shopping from this browser</p>
         </div>
         <div className="ml-auto grid grid-cols-2 gap-3">
           {[
-            { icon: Bookmark, label: "Saved", value: saved.length, href: "/saved" },
-            { icon: Layers, label: "Created", value: userComponents.length, href: "#mine" },
+            { label: "In your bag", value: saved.length, href: "/saved" },
+            { label: "Made by you", value: userComponents.length, href: "#mine" },
           ].map((s) => (
-            <Link key={s.label} href={s.href} className="rounded-xl border border-line bg-panel px-4 py-3 hover:border-line-strong">
-              <s.icon size={14} className="text-subtle" />
-              <p className="mt-1 text-xl font-semibold">{s.value}</p>
-              <p className="text-xs text-muted">{s.label}</p>
+            <Link key={s.label} href={s.href} className="rounded-[20px] bg-lime px-6 py-4 text-ink transition-transform hover:-rotate-2">
+              <p className="text-3xl font-bold">{s.value}</p>
+              <p className="text-[14px]">{s.label}</p>
             </Link>
           ))}
         </div>
       </section>
 
       <section id="mine" className="scroll-mt-24">
-        <h2 className="mb-4 text-xl font-semibold tracking-tight">Your components</h2>
+        <h2 className="mb-4 text-xl font-bold tracking-[-0.035em]">Your components</h2>
         {userComponents.length ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {userComponents.map((d, i) => (
@@ -49,12 +48,12 @@ export function ProfilePage() {
             ))}
           </div>
         ) : (
-          <EmptyState icon={<Layers size={20} />} title="You haven't created any components" description="Creating your own components is coming soon. Until then, browse the library and save your favourites." action={<Link href="/components"><Button variant="primary">Browse components</Button></Link>} />
+          <EmptyState title="You haven't created any components" description="Creating your own components is coming soon. Until then, browse the library and fill your bag with favourites." action={<Link href="/components"><Button variant="primary">Browse components</Button></Link>} />
         )}
       </section>
 
       <section id="settings" className="scroll-mt-24 rounded-2xl border border-line bg-panel p-6">
-        <h2 className="mb-1 text-xl font-semibold tracking-tight">Settings</h2>
+        <h2 className="mb-1 text-xl font-bold tracking-[-0.035em]">Settings</h2>
         <p className="mb-6 text-sm text-muted">Everything is stored locally in this browser. Back it up or move it with a workspace export.</p>
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Display name">
@@ -63,14 +62,14 @@ export function ProfilePage() {
           <Field label="Handle">
             <Input value={profile.handle} maxLength={24} onChange={(e) => actions.updateProfile({ handle: e.target.value.replace(/[^\w-]/g, "").toLowerCase() })} />
           </Field>
-          <Field label={`Avatar hue · ${profile.hue}°`}>
-            <input type="range" className="fa-range mt-3 w-full" min={0} max={360} value={profile.hue} style={{ ["--fill" as string]: `${(profile.hue / 360) * 100}%` }} onChange={(e) => actions.updateProfile({ hue: Number(e.target.value) })} aria-label="Avatar hue" />
+          <Field label={`Avatar colour, ${profile.hue}°`}>
+            <input type="range" className="shop-range mt-3 w-full" min={0} max={360} value={profile.hue} style={{ ["--fill" as string]: `${(profile.hue / 360) * 100}%` }} onChange={(e) => actions.updateProfile({ hue: Number(e.target.value) })} aria-label="Avatar hue" />
           </Field>
         </div>
         <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-6">
           <Button
             onClick={() => {
-              downloadText(JSON.stringify({ kind: "figmassets-workspace", version: 1, userComponents, saved }, null, 2), "figmassets-workspace.json", "application/json");
+              downloadText(JSON.stringify({ kind: "theuishop-workspace", version: 1, userComponents, saved }, null, 2), "theuishop-workspace.json", "application/json");
               toast("Workspace exported", { tone: "success" });
             }}
           >
@@ -86,7 +85,7 @@ export function ProfilePage() {
               if (!f) return;
               try {
                 const data = JSON.parse(await f.text());
-                if (data.kind !== "figmassets-workspace") throw new Error("Not a Figma Assets workspace file");
+                if (!["theuishop-workspace", "figmassets-workspace"].includes(data.kind)) throw new Error("This is not a workspace file from The UI Shop");
                 let n = 0;
                 for (const c of data.userComponents ?? []) {
                   const r = ComponentDefinition.safeParse(c);

@@ -34,8 +34,8 @@ function Orb({ color, emissive, distort, speed, metalness, roughness, wireframe 
 }
 
 export default function InteractiveOrb({
-  color = "#a259ff",
-  emissive = "#1abcfe",
+  color = "#2f6bff",
+  emissive = "#c1dbfe",
   distort = 0.45,
   speed = 2,
   metalness = 0.3,

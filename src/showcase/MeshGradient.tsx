@@ -13,10 +13,10 @@ export type MeshGradientProps = {
 };
 
 export default function MeshGradient({
-  colorA = "#ff7262",
-  colorB = "#a259ff",
-  colorC = "#1abcfe",
-  colorD = "#ffc83d",
+  colorA = "#c9b2f7",
+  colorB = "#2f6bff",
+  colorC = "#4fa3ff",
+  colorD = "#ffe27a",
   speed = 16,
   blur = 60,
   grain = true,

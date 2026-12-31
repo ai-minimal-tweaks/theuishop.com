@@ -176,7 +176,7 @@ export function ImportWizard() {
     <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
       <div className="mb-10 border-b border-line pb-8">
         <p className="text-sm text-subtle">Admin</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">Import a component</h1>
+        <h1 className="mt-1 text-3xl font-bold tracking-[-0.035em] md:text-4xl">Import a component</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted">
           Add components, code or presets to the public library. Code is parsed without being executed, props are mapped to controls, and anything executable only ever runs inside an isolated sandbox.
         </p>
@@ -216,7 +216,7 @@ export function ImportWizard() {
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line-strong bg-panel">
                 {SOURCES.map((s) => (
                   <li key={s.id}>
-                    <button onClick={() => pickSource(s.id)} className="group flex w-full items-center gap-6 px-5 py-4 text-left transition-colors hover:bg-white/[.04]">
+                    <button onClick={() => pickSource(s.id)} className="group flex w-full items-center gap-6 px-5 py-4 text-left transition-colors hover:bg-fg/[.04]">
                       <div className="min-w-0 flex-1">
                         <p className="font-medium text-fg">{s.label}</p>
                         <p className="mt-1 text-sm leading-6 text-muted">{s.description}</p>
@@ -264,14 +264,14 @@ export function ImportWizard() {
                 <div className="space-y-2">
                   <Segmented size="sm" value={htmlTab} onChange={setHtmlTab} options={[{ value: "html", label: "HTML" }, { value: "css", label: "CSS" }, { value: "js", label: "JavaScript" }]} />
                   {htmlTab === "html" && <CodeEditor lang="html" value={code} onChange={setCode} height={380} placeholder="<div class='my-component'>…</div>  (inline <style> and <script> are extracted automatically)" />}
-                  {htmlTab === "css" && <CodeEditor lang="css" value={css} onChange={setCss} height={380} placeholder=":root { --primary-color: #a259ff; } custom properties become controls" />}
+                  {htmlTab === "css" && <CodeEditor lang="css" value={css} onChange={setCss} height={380} placeholder=":root { --primary-color: #2f6bff; } custom properties become controls" />}
                   {htmlTab === "js" && <CodeEditor lang="js" value={js} onChange={setJs} height={380} placeholder="// Optional. Read props via window.__FA_PROPS__ or listen to the 'fa:props' event." />}
                 </div>
               ) : (
-                <CodeEditor lang={effectiveMode === "json" ? "json" : "tsx"} value={code} onChange={setCode} height={420} placeholder={effectiveMode === "json" ? "{ \"name\": \"My Component\", \"props\": { … } }" : "export default function MyComponent({ color = '#a259ff' }) { … }"} />
+                <CodeEditor lang={effectiveMode === "json" ? "json" : "tsx"} value={code} onChange={setCode} height={420} placeholder={effectiveMode === "json" ? "{ \"name\": \"My Component\", \"props\": { … } }" : "export default function MyComponent({ color = '#2f6bff' }) { … }"} />
               )}
               {source === "figma-make" && <Hint>Figma Make exports React + Tailwind. Paste a component file (e.g. <code>App.tsx</code>); <code>figma:asset/…</code> imports are detected and flagged for replacement.</Hint>}
-              {source === "claude-code" && <Hint>Ask Claude Code to “export this component as a Figma Assets JSON definition” for the best result, or paste the React/HTML it generated.</Hint>}
+              {source === "claude-code" && <Hint>Ask Claude Code to “export this component as a The UI Shop JSON definition” for the best result, or paste the React/HTML it generated.</Hint>}
               {source === "custom" && <Hint>Prefer to define a component by hand? Use the <Link href="/admin/create" className="text-fg underline underline-offset-2">create workspace</Link>.</Hint>}
             </div>
           )}
@@ -282,8 +282,8 @@ export function ImportWizard() {
                 <h2 className="text-lg font-semibold">Validation results</h2>
                 <ChecksList checks={parsed.checks} />
                 {parsed.warnings.length > 0 && (
-                  <div className="rounded-xl border border-brand-yellow/20 bg-brand-yellow/[.05] p-4">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-brand-yellow">Conversion notes</p>
+                  <div className="rounded-xl border border-warning/20 bg-warning/[.05] p-4">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-warning">Conversion notes</p>
                     <ul className="list-disc space-y-1 pl-4 text-[13px] text-muted">
                       {parsed.warnings.map((w) => <li key={w}>{w}</li>)}
                     </ul>
@@ -359,7 +359,7 @@ export function ImportWizard() {
                     <ul className="space-y-1 font-mono text-xs">
                       {parsed.assets.map((a) => (
                         <li key={a.ref} className="flex items-center gap-2">
-                          {a.status === "ok" ? <CheckCircle2 size={12} className="text-success" /> : a.status === "unresolved" ? <AlertTriangle size={12} className="text-brand-yellow" /> : <XCircle size={12} className="text-danger" />}
+                          {a.status === "ok" ? <CheckCircle2 size={12} className="text-success" /> : a.status === "unresolved" ? <AlertTriangle size={12} className="text-warning" /> : <XCircle size={12} className="text-danger" />}
                           <span className="truncate text-muted">{a.ref}</span>
                           <span className="ml-auto text-subtle">{a.status}</span>
                         </li>
@@ -377,7 +377,7 @@ export function ImportWizard() {
                 </p>
                 {isCode && (
                   <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-sm">
-                    <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#a259ff]" />
+                    <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#2f6bff]" />
                     <span>I’ve reviewed this code and want to add it to my library as a sandboxed component.</span>
                   </label>
                 )}
@@ -442,7 +442,7 @@ export function ImportWizard() {
 }
 
 function Hint({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-line bg-white/[.02] px-4 py-3 text-[13px] text-muted [&_code]:font-mono [&_code]:text-fg">{children}</p>;
+  return <p className="rounded-xl border border-line bg-fg/[.02] px-4 py-3 text-[13px] text-muted [&_code]:font-mono [&_code]:text-fg">{children}</p>;
 }
 
 function Row({ k, v }: { k: string; v: string }) {
@@ -458,8 +458,8 @@ function ChecksList({ checks }: { checks: ParsedImport["checks"] }) {
   return (
     <ul className="space-y-2">
       {checks.map((c, i) => (
-        <li key={i} className={cn("flex gap-3 rounded-xl border p-3", c.level === "block" ? "border-danger/30 bg-danger/[.06]" : c.level === "warn" ? "border-brand-yellow/20 bg-brand-yellow/[.04]" : "border-line")}>
-          {c.level === "ok" ? <CheckCircle2 size={16} className="mt-px shrink-0 text-success" /> : c.level === "warn" ? <AlertTriangle size={16} className="mt-px shrink-0 text-brand-yellow" /> : <XCircle size={16} className="mt-px shrink-0 text-danger" />}
+        <li key={i} className={cn("flex gap-3 rounded-xl border p-3", c.level === "block" ? "border-danger/30 bg-danger/[.06]" : c.level === "warn" ? "border-warning/20 bg-warning/[.04]" : "border-line")}>
+          {c.level === "ok" ? <CheckCircle2 size={16} className="mt-px shrink-0 text-success" /> : c.level === "warn" ? <AlertTriangle size={16} className="mt-px shrink-0 text-warning" /> : <XCircle size={16} className="mt-px shrink-0 text-danger" />}
           <div className="min-w-0">
             <p className="text-sm font-medium">{c.title}</p>
             {c.detail && <p className="mt-0.5 whitespace-pre-wrap font-mono text-xs text-muted">{c.detail}</p>}

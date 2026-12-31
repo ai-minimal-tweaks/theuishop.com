@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Braces, Download, FileArchive, FileCode2 } from "lucide-react";
 import type { ComponentDefinition, ExportFormat, PropValues } from "@/lib/schema";
 import { availableFormats, downloadBlob, downloadText, exportHtml, exportJson, exportReact, exportTailwind, exportZip, FORMAT_LABEL, type ExportResult } from "@/lib/export";
 import { toast } from "@/lib/store";
@@ -54,14 +53,14 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
     <div className="flex h-full min-h-0 flex-col">
       <div className="grid grid-cols-2 gap-2 border-b border-line p-3">
         <Button size="sm" variant="primary" onClick={() => copyText(exportJson(def, values), "Configuration JSON copied")}>
-          <Braces size={14} /> Copy JSON
+          Copy JSON
         </Button>
         <Button
           size="sm"
           disabled={!file}
           onClick={() => file && copyText(file.code, `${file.filename} copied`)}
         >
-          <FileCode2 size={14} /> Copy code
+          Copy code
         </Button>
         <Button
           size="sm"
@@ -72,7 +71,7 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
             toast(`Downloaded ${file.filename}`, { tone: "success" });
           }}
         >
-          <Download size={14} /> File
+          Download file
         </Button>
         <Button
           size="sm"
@@ -87,7 +86,7 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
             }
           }}
         >
-          <FileArchive size={14} /> ZIP
+          Download ZIP
         </Button>
       </div>
       <div className="flex gap-1 overflow-x-auto border-b border-line px-3 py-2" role="tablist" aria-label="Export format">
@@ -100,7 +99,7 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
               setFormat(f);
               setFileIdx(0);
             }}
-            className={cn("rounded-md px-2.5 py-1 text-xs font-medium transition", format === f ? "bg-white/[.09] text-fg" : "text-muted hover:text-fg")}
+            className={cn("rounded-md px-2.5 py-1 text-xs font-medium transition", format === f ? "bg-fg text-bg" : "text-muted hover:text-fg")}
           >
             {FORMAT_LABEL[f]}
           </button>
@@ -109,7 +108,7 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
       {files.length > 1 && (
         <div className="flex gap-1 overflow-x-auto px-3 pt-2">
           {files.map((f, i) => (
-            <button key={f.filename} onClick={() => setFileIdx(i)} className={cn("whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-[11px]", i === fileIdx ? "border-accent/40 bg-accent/10 text-fg" : "border-line text-muted hover:text-fg")}>
+            <button key={f.filename} onClick={() => setFileIdx(i)} className={cn("whitespace-nowrap rounded-md border px-2 py-0.5 font-mono text-[11px]", i === fileIdx ? "border-accent bg-accent/10 text-fg" : "border-line text-muted hover:text-fg")}>
               {f.filename}
             </button>
           ))}
@@ -128,7 +127,7 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
             ))}
           </div>
         ) : (
-          <div className="h-40 animate-pulse rounded-xl bg-white/[.03]" />
+          <div className="h-40 animate-pulse rounded-xl bg-fg/[.03]" />
         )}
       </div>
     </div>

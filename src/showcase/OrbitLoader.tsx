@@ -14,8 +14,8 @@ export default function OrbitLoader({
   variant = "orbit",
   size = 72,
   dots = 8,
-  colorA = "#a259ff",
-  colorB = "#1abcfe",
+  colorA = "#2f6bff",
+  colorB = "#c1dbfe",
   speed = 1.2,
 }: OrbitLoaderProps) {
   const id = useId().replace(/:/g, "");

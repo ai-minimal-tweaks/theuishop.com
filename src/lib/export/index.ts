@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type JSZipType from "jszip";
 import { SHOWCASE_SOURCES } from "@/showcase/sources.generated";
 import { SCHEMA_VERSION, type ComponentDefinition, type ExportFormat, type PropValues, withValues } from "../schema";
 import { declarativeToHtml, declarativeToReact, declarativeToTailwind } from "./declarative";
@@ -46,7 +47,7 @@ export const FORMAT_LABEL: Record<ExportFormat, string> = { json: "JSON", react:
 export function exportJson(def: ComponentDefinition, values: PropValues): string {
   const withVals = withValues(def, values);
   return JSON.stringify(
-    { $schema: `https://figmassets.com/schema/component/${SCHEMA_VERSION}.json`, ...withVals, exportedAt: new Date().toISOString() },
+    { $schema: `https://theuishop.com/schema/component/${SCHEMA_VERSION}.json`, ...withVals, exportedAt: new Date().toISOString() },
     null,
     2,
   );
@@ -125,14 +126,14 @@ export async function exportHtml(def: ComponentDefinition, values: PropValues): 
   const bg = def.preview.background;
   if (r.kind === "declarative") {
     const { body, css } = declarativeToHtml(def, values);
-    const doc = htmlDocument(def.name, `<div class="fa-stage">\n${body}\n</div>`, css, "", bg);
+    const doc = htmlDocument(def.name, `<div class="shop-stage">\n${body}\n</div>`, css, "", bg);
     return { files: [{ filename: "index.html", language: "html", code: doc }] };
   }
   if (r.kind === "registered") {
     const key = r.componentKey;
     if (HTML_TEMPLATES[key]) {
       const p = HTML_TEMPLATES[key](values as Record<string, unknown>);
-      const body = p.fill ? p.body : `<div class="fa-stage">\n  ${p.body}\n</div>`;
+      const body = p.fill ? p.body : `<div class="shop-stage">\n  ${p.body}\n</div>`;
       const doc = htmlDocument(def.name, body, p.css ?? "", p.js ?? "", bg);
       return {
         files: [
@@ -149,7 +150,7 @@ export async function exportHtml(def: ComponentDefinition, values: PropValues): 
         import("react"),
       ]);
       const markup = renderToStaticMarkup(React.createElement(mod.default, values));
-      const body = FILL_STATIC.has(key) ? `<div style="position:fixed;inset:0">${markup}</div>` : `<div class="fa-stage">${markup}</div>`;
+      const body = FILL_STATIC.has(key) ? `<div style="position:fixed;inset:0">${markup}</div>` : `<div class="shop-stage">${markup}</div>`;
       return { files: [{ filename: "index.html", language: "html", code: htmlDocument(def.name, body, "", "", bg) }] };
     }
   }
@@ -184,8 +185,18 @@ export function exportTailwind(def: ComponentDefinition, values: PropValues): Ex
 /* ---------------------------------- ZIP ---------------------------------- */
 
 export async function exportZip(def: ComponentDefinition, values: PropValues): Promise<Blob> {
+  return exportBag([{ def, values }]);
+}
+
+/** One ZIP holding a folder per component, each with every format it supports. */
+export async function exportBag(items: { def: ComponentDefinition; values: PropValues }[]): Promise<Blob> {
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
+  for (const { def, values } of items) await addToZip(zip, def, values);
+  return zip.generateAsync({ type: "blob" });
+}
+
+async function addToZip(zip: JSZipType, def: ComponentDefinition, values: PropValues) {
   const formats = availableFormats(def);
   const root = zip.folder(def.id)!;
   root.file("component.json", exportJson(def, values));
@@ -202,7 +213,7 @@ ${def.description}
 - Category: ${def.category}
 - Source: ${def.source.platform} (${def.source.type})
 - Version: ${def.version}
-- Exported from Figma Assets (figmassets.com) on ${new Date().toISOString()}
+- Exported from The UI Shop (theuishop.com) on ${new Date().toISOString()}
 
 ## Contents
 - \`component.json\`: Universal Component Schema v${SCHEMA_VERSION} with your current configuration. Keep it to restore this exact setup later.
@@ -211,7 +222,6 @@ ${formats.includes("react") ? "- `react/`: React implementation and usage exampl
 ${def.dependencies.map((d) => `- ${d.name}@${d.version}`).join("\n") || "- none"}
 `,
   );
-  return zip.generateAsync({ type: "blob" });
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

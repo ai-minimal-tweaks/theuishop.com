@@ -29,7 +29,7 @@ export function htmlDocument(title: string, body: string, css = "", js = "", bg 
 <style>
   html, body { margin: 0; min-height: 100%; }
   body { min-height: 100vh; display: grid; place-items: center; background: ${bg}; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
-  .fa-stage { width: 100%; min-height: 100vh; display: grid; place-items: center; }
+  .shop-stage { width: 100%; min-height: 100vh; display: grid; place-items: center; }
 ${css}
 </style>
 </head>

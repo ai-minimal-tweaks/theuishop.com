@@ -16,9 +16,9 @@ export function Toaster() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, x: 40 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="pointer-events-auto flex items-start gap-3 rounded-xl border border-line-strong bg-panel/95 p-3.5 shadow-2xl backdrop-blur"
+            className="pointer-events-auto flex items-start gap-3 rounded-xl on-ink border border-line bg-panel p-3.5 shadow-2xl backdrop-blur"
           >
-            {t.tone === "success" ? <CheckCircle2 size={18} className="mt-px text-success" /> : t.tone === "error" ? <XCircle size={18} className="mt-px text-danger" /> : <Info size={18} className="mt-px text-accent-2" />}
+            {t.tone === "success" ? <CheckCircle2 size={18} className="mt-px text-success" /> : t.tone === "error" ? <XCircle size={18} className="mt-px text-danger" /> : <Info size={18} className="mt-px text-accent" />}
             <div className="min-w-0">
               <p className="text-sm font-medium">{t.title}</p>
               {t.description && <p className="mt-0.5 text-xs text-muted">{t.description}</p>}

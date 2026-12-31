@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 const WaterTank = dynamic(() => import("./WaterTank"), { ssr: false, loading: () => null });
 
 const WORDS = ["COMING", "SOON"];
-const COLORS = ["#F24E1E", "#FF7262", "#A259FF", "#1ABCFE", "#0ACF83", "#FFC83D"];
+const COLORS = ["#0a5fe8", "#d7ff81", "#c9b2f7", "#ffffff", "#0139af", "#8fbf3a"];
 
 export function ComingSoon() {
   const ref = useRef<HTMLDivElement>(null);
@@ -28,7 +28,7 @@ export function ComingSoon() {
     <section
       ref={ref}
       onPointerMove={onMove}
-      className="relative flex min-h-[calc(100dvh-56px)] flex-col items-center overflow-hidden px-4 pt-10 md:pt-12"
+      className="relative flex min-h-[calc(100dvh-64px)] flex-col items-center overflow-hidden bg-sky text-ink px-4 pt-10 md:pt-12"
       style={{ ["--mx" as string]: 0, ["--my" as string]: 0 }}
     >
       <style>{`
@@ -45,7 +45,7 @@ export function ComingSoon() {
         @media (prefers-reduced-motion: reduce) { .cs-letter, .cs-letter > span { transform: none !important; animation: none !important; } }
       `}</style>
 
-      <h1 aria-label="Coming soon" className="relative z-10 select-none text-center font-semibold leading-[0.9] tracking-[-0.05em] [perspective:900px]">
+      <h1 aria-label="Coming soon" className="relative z-10 select-none text-center font-bold leading-[0.9] tracking-[-0.06em] [perspective:900px]">
         {WORDS.map((word) => (
           <span key={word} className="block text-[18vw] md:text-[112px] lg:text-[136px]">
             {Array.from(word).map((ch) => {
@@ -72,21 +72,21 @@ export function ComingSoon() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.8, duration: 0.6 }}
-        className="relative z-10 mt-5 max-w-xl text-center text-base leading-7 text-muted md:text-lg"
+        className="relative z-10 mt-5 max-w-xl text-center text-[17px] leading-7 text-[#26303f] md:text-lg"
       >
-        Soon you will be able to create your own animation presets and components in a sandbox, right here, and tune them with the same live controls as the library.
+        We are building a workbench at the back of the shop. You will be able to make your own components there, with the same dials as everything on the shelves.
       </motion.p>
 
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }} className="relative z-10 mt-6">
-        <Link href="/components" className="rounded-lg border border-line-strong px-4 py-2 text-sm text-fg transition-colors hover:bg-white/[.06]">
-          Browse the library meanwhile
+        <Link href="/components" className="slab px-7 py-3 text-[16px]">
+          Browse while you wait
         </Link>
       </motion.div>
 
       <div className="relative -mt-2 h-[50vh] min-h-[320px] w-full max-w-[1100px] md:-mt-14 md:h-[58vh]">
         <WaterTank className="absolute inset-0" />
       </div>
-      <p className="relative z-10 -mt-4 pb-10 text-center text-xs text-subtle">Move your cursor across the water. Click to make a splash.</p>
+      <p className="relative z-10 -mt-4 pb-10 text-center text-[15px] text-[#26303f]">Run your cursor through the water. Click for a splash.</p>
     </section>
   );
 }

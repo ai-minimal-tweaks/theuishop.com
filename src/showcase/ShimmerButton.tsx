@@ -15,7 +15,7 @@ export type ShimmerButtonProps = {
 export default function ShimmerButton({
   label = "Get started",
   background = "#0b0b10",
-  shimmerColor = "#a259ff",
+  shimmerColor = "#2f6bff",
   textColor = "#ffffff",
   speed = 2.5,
   radius = 14,

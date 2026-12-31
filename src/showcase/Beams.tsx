@@ -13,7 +13,7 @@ export type BeamsProps = {
 
 export default function Beams({
   beamCount = 14,
-  color = "#1abcfe",
+  color = "#c1dbfe",
   background = "#040409",
   speed = 4,
   angle = -30,

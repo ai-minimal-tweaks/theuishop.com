@@ -8,46 +8,33 @@ import { CATEGORIES, categoryLabel, type ComponentDefinition } from "@/lib/schem
 import { LiveThumbnail } from "./ComponentCard";
 import { cn } from "../ui";
 
-const WALL = "#15130f";
-const WOOD = "#3b3128";
-const BRASS = "#b8945a";
-const MAT = "#ebe6dc";
-
 /* --------------------------------- Frames --------------------------------- */
 
-/** A picture frame with a mat and a museum placard. The piece plays when hovered. */
-function GalleryFrame({ def, size = "md", index = 0, compact = false }: { def: ComponentDefinition; size?: "md" | "lg"; index?: number; compact?: boolean }) {
+/** A framed piece with its label beside it on the wall. It plays when pointed at. */
+function GalleryFrame({ def, big, index = 0, compact = false }: { def: ComponentDefinition; big?: boolean; index?: number; compact?: boolean }) {
   const [hover, setHover] = useState(false);
-  const year = (def.createdAt ?? "2026").slice(0, 4);
   return (
     <motion.figure
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.7, delay: (index % 3) * 0.08, ease: [0.22, 1, 0.36, 1] }}
-      className="group"
+      initial={{ opacity: 0, y: 46, rotate: index % 2 ? 2.5 : -2.5 }}
+      whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ type: "spring", stiffness: 120, damping: 15, delay: (index % 3) * 0.07 }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
       <Link href={`/components/${def.id}`} className="block" aria-label={`Open ${def.name}`}>
         <div
-          className={cn("relative transition-transform duration-500", hover && "-translate-y-1.5")}
-          style={{
-            border: `${size === "lg" ? 12 : 9}px solid ${WOOD}`,
-            boxShadow: hover ? "0 40px 70px -30px rgba(0,0,0,.95), 0 0 0 1px rgba(184,148,90,.5)" : "0 26px 50px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(184,148,90,.25)",
-          }}
+          className={cn("border-ink bg-white transition-[transform,box-shadow] duration-300", big ? "border-[7px] md:border-[12px]" : "border-[5px] md:border-[9px]", hover ? "-translate-y-2 -rotate-1 shadow-[0_38px_44px_-26px_rgba(22,23,27,.6)]" : "shadow-[0_20px_30px_-20px_rgba(22,23,27,.5)]")}
         >
-          <div className="p-[6%]" style={{ background: MAT, boxShadow: `inset 0 0 0 1px ${BRASS}55` }}>
-            <LiveThumbnail def={def} active={hover} className="aspect-[16/10] w-full shadow-[inset_0_0_0_1px_rgba(0,0,0,.25)]" />
+          <div className="p-[6%]">
+            <LiveThumbnail def={def} active={hover} className="aspect-[16/11] w-full" />
           </div>
         </div>
       </Link>
-      <figcaption className={cn("mx-auto w-fit min-w-[60%] max-w-[90%] rounded-[2px] bg-[#f4f1ea] text-[#1b1915] shadow-[0_8px_20px_-12px_rgba(0,0,0,.8)]", compact ? "mt-3 hidden px-3 py-2 sm:block" : "mt-5 px-4 py-3")}>
-        <p className="font-serif text-[15px] font-semibold leading-tight">{def.name}</p>
-        <p className="mt-0.5 font-serif text-[12.5px] italic text-[#5b554b]">
-          {categoryLabel(def.category)}, {year}
-        </p>
-        {!compact && <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-[#3a362f]">{def.description}</p>}
+      <figcaption className={cn("w-fit max-w-[92%] border border-line-strong bg-white", compact ? "mt-3 hidden px-3 py-2 sm:block" : "mt-5 px-4 py-3")}>
+        <p className="text-[16px] font-bold leading-tight tracking-[-0.02em]">{def.name}</p>
+        <p className="mt-0.5 text-[13.5px] text-muted">{categoryLabel(def.category)}</p>
+        {!compact && <p className="mt-2 line-clamp-2 text-[13.5px] leading-snug text-muted">{def.description}</p>}
       </figcaption>
     </motion.figure>
   );
@@ -57,27 +44,20 @@ function GalleryFrame({ def, size = "md", index = 0, compact = false }: { def: C
 
 function Door({ side, progress }: { side: "left" | "right"; progress: MotionValue<number> }) {
   const rotate = useTransform(progress, [0, 0.62], [0, side === "left" ? -104 : 104]);
-  const shade = useTransform(progress, [0, 0.62], [0, 0.55]);
+  const shade = useTransform(progress, [0, 0.62], [0, 0.45]);
   return (
     <motion.div
-      className="absolute top-0 h-full w-1/2 [backface-visibility:hidden]"
-      style={{
-        left: side === "left" ? 0 : "50%",
-        transformOrigin: side === "left" ? "left center" : "right center",
-        rotateY: rotate,
-        background: "#1d1a16",
-      }}
+      className="absolute top-0 h-full w-1/2 border-ink bg-cobalt [backface-visibility:hidden]"
+      style={{ left: side === "left" ? 0 : "50%", transformOrigin: side === "left" ? "left center" : "right center", rotateY: rotate, [side === "left" ? "borderRightWidth" : "borderLeftWidth"]: 2 }}
     >
-      {/* Raised panels */}
-      <div className="absolute inset-[7%_10%_7%_10%] grid grid-rows-[1fr_1.6fr] gap-[5%]">
+      {/* Raised panels, cut like the shop's slabs */}
+      <div className="absolute inset-[7%_9%] grid grid-rows-[1fr_1.6fr] gap-[5%]">
         {[0, 1].map((i) => (
-          <div key={i} className="border-[3px]" style={{ borderColor: "#2b261f", boxShadow: "inset 0 0 0 10px #191612, inset 0 0 0 11px #332c24" }} />
+          <div key={i} className="rounded-[6px] border-2 border-ink bg-[#2b7bff] shadow-[inset_0_-10px_0_#0650d2,inset_0_-12px_0_#16171b]" />
         ))}
       </div>
-      {/* Brass handle */}
-      <div className="absolute top-1/2 h-24 w-2.5 -translate-y-1/2 rounded-full" style={{ background: BRASS, [side === "left" ? "right" : "left"]: "7%", boxShadow: "0 2px 6px rgba(0,0,0,.6)" }} />
-      {/* Darkens as it swings away */}
-      <motion.div className="absolute inset-0 bg-black" style={{ opacity: shade }} />
+      <div className="absolute bottom-[9%] h-24 w-4 rounded-full border-2 border-ink bg-lime shadow-[4px_5px_0_#16171b] md:w-5" style={{ [side === "left" ? "right" : "left"]: "2.5%" }} />
+      <motion.div className="absolute inset-0 bg-ink" style={{ opacity: shade }} />
     </motion.div>
   );
 }
@@ -97,8 +77,8 @@ function DoorHero({ pieces }: { pieces: ComponentDefinition[] }) {
 
   if (reduce)
     return (
-      <section className="px-4 py-16 md:px-8" style={{ background: WALL }}>
-        <h1 className="text-center text-5xl font-semibold tracking-tight text-white md:text-7xl">Explore</h1>
+      <section className="bg-mist px-4 py-16 md:px-8">
+        <h1 className="display text-center text-6xl md:text-8xl">Gallery</h1>
         <div className="mx-auto mt-12 grid max-w-6xl gap-10 md:grid-cols-3">
           {pieces.map((d, i) => (
             <GalleryFrame key={d.id} def={d} index={i} />
@@ -109,21 +89,21 @@ function DoorHero({ pieces }: { pieces: ComponentDefinition[] }) {
 
   return (
     <section ref={ref} className="relative h-[260vh]" aria-label="Explore">
-      <div className="sticky top-14 h-[calc(100dvh-56px)] overflow-hidden [perspective:1600px]" style={{ background: "#0d0c0a" }}>
+      <div className="sticky top-16 h-[calc(100dvh-64px)] overflow-hidden bg-ink [perspective:1600px]">
         {/* The gallery room behind the doors */}
-        <motion.div className="absolute inset-0 flex flex-col items-center justify-center px-4 md:px-10" style={{ scale: roomScale, filter: roomFilter, background: WALL }}>
-          <motion.p style={{ opacity: lintel }} className="mb-6 font-serif text-sm uppercase tracking-[.35em] text-[#cbb48a] md:mb-10">
-            The Figma Assets collection
+        <motion.div className="absolute inset-0 flex flex-col items-center justify-center bg-mist px-4 md:px-10" style={{ scale: roomScale, filter: roomFilter }}>
+          <motion.p style={{ opacity: lintel }} className="display mb-6 text-3xl md:mb-10 md:text-5xl">
+            Come in, look around
           </motion.p>
-          <div className="grid w-full max-w-6xl grid-cols-3 items-end gap-3 sm:gap-6 md:gap-12">
+          <div className="grid w-[56%] max-w-6xl items-end gap-4 sm:w-full sm:grid-cols-3 sm:gap-6 md:gap-12">
             {pieces.map((d, i) => (
               <div key={d.id} className={cn(i === 1 ? "md:-mb-6" : "md:mb-6")}>
-                <GalleryFrame def={d} size={i === 1 ? "lg" : "md"} index={i} compact />
+                <GalleryFrame def={d} big={i === 1} index={i} compact />
               </div>
             ))}
           </div>
           {/* Floor line */}
-          <div className="absolute inset-x-0 bottom-0 h-[14%] border-t border-[#2a251e]" style={{ background: "#100e0b" }} />
+          <div className="absolute inset-x-0 bottom-0 h-[14%] border-t-2 border-ink bg-stone" />
         </motion.div>
 
         {/* Door frame and doors */}
@@ -134,8 +114,8 @@ function DoorHero({ pieces }: { pieces: ComponentDefinition[] }) {
 
         {/* Title painted across both doors, split down the middle */}
         <motion.div style={{ opacity: titleOpacity, y: titleY }} className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <h1 className="text-[19vw] font-semibold leading-none tracking-[-0.05em] text-[#efe7d8] md:text-[13vw]">Explore</h1>
-          <p className="mt-4 font-serif text-base italic text-[#cbb48a] md:text-lg">Scroll to step inside</p>
+          <h1 className="display text-[24vw] leading-none text-white md:text-[17vw]">Gallery</h1>
+          <p className="mt-4 rounded-full bg-ink px-5 py-2.5 text-base font-semibold text-white">Scroll to push the doors</p>
         </motion.div>
       </div>
     </section>
@@ -144,13 +124,13 @@ function DoorHero({ pieces }: { pieces: ComponentDefinition[] }) {
 
 /* --------------------------------- Rooms --------------------------------- */
 
-function Room({ title, note, children, tone = WALL }: { title: string; note?: string; children: React.ReactNode; tone?: string }) {
+function Room({ title, note, children, tone }: { title: string; note?: string; children: React.ReactNode; tone: string }) {
   return (
-    <section className="px-4 py-20 md:px-10 md:py-28" style={{ background: tone }}>
-      <div className="mx-auto w-full max-w-[1280px]">
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="mb-14 border-b border-[#2f2921] pb-6">
-          <h2 className="font-serif text-3xl text-[#f2ead9] md:text-5xl">{title}</h2>
-          {note && <p className="mt-3 max-w-xl text-[15px] leading-7 text-[#b9ad98]">{note}</p>}
+    <section className={cn("px-4 py-20 md:px-10 md:py-28", tone)}>
+      <div className="mx-auto w-full max-w-[1320px]">
+        <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="mb-12 md:mb-16">
+          <h2 className="display text-[44px] md:text-[76px]">{title}</h2>
+          {note && <p className="mt-4 max-w-xl text-[17px] leading-8 text-muted">{note}</p>}
         </motion.div>
         {children}
       </div>
@@ -161,11 +141,12 @@ function Room({ title, note, children, tone = WALL }: { title: string; note?: st
 export function ExplorePage() {
   const all = useComponents();
   const recent = useStore((s) => s.recent);
-  const featured = useMemo(() => ["aurora", "holo-card", "blur-text"].map((id) => all.find((d) => d.id === id)).filter((d) => d !== undefined), [all]);
-  const trending = useMemo(() => [...all].sort((a, b) => b.popularity - a.popularity).slice(0, 6), [all]);
+  const find = (id: string) => all.find((d) => d.id === id);
+  const featured = ["koi-pond", "cheering-crowd", "holo-card"].map(find).filter((d) => d !== undefined);
+  const picks = useMemo(() => [...all].sort((a, b) => b.popularity - a.popularity).slice(0, 6), [all]);
   const newest = useMemo(() => [...all].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).slice(0, 3), [all]);
-  const recentDefs = useMemo(() => recent.slice(0, 3).map((r) => all.find((d) => d.id === r.id)).filter((d) => d !== undefined), [recent, all]);
-  const byCategory = useMemo(
+  const recentDefs = recent.slice(0, 3).map((r) => find(r.id)).filter((d) => d !== undefined);
+  const wings = useMemo(
     () =>
       CATEGORIES.map((c) => {
         const items = all.filter((d) => d.category === c.id).sort((a, b) => b.popularity - a.popularity);
@@ -175,19 +156,19 @@ export function ExplorePage() {
   );
 
   return (
-    <div style={{ background: WALL }}>
+    <div>
       <DoorHero pieces={featured} />
 
-      <Room title="Most loved" note="The pieces visitors return to most. Hover any frame to see it move.">
-        <div className="grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
-          {trending.map((d, i) => (
+      <Room title="The good wall" note="Our own favourites, hung at eye level. Point at a frame and it comes to life." tone="bg-mist">
+        <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+          {picks.map((d, i) => (
             <GalleryFrame key={d.id} def={d} index={i} />
           ))}
         </div>
       </Room>
 
-      <Room title="New arrivals" note="Recently added to the collection." tone="#12100d">
-        <div className="grid gap-x-10 gap-y-16 md:grid-cols-3">
+      <Room title="Paint still wet" note="The newest pieces in the building. Mind your sleeves." tone="bg-lime">
+        <div className="grid gap-x-10 gap-y-14 md:grid-cols-3">
           {newest.map((d, i) => (
             <GalleryFrame key={d.id} def={d} index={i} />
           ))}
@@ -195,8 +176,8 @@ export function ExplorePage() {
       </Room>
 
       {recentDefs.length > 0 && (
-        <Room title="You looked at these" note="Pick up where you left off.">
-          <div className="grid gap-x-10 gap-y-16 md:grid-cols-3">
+        <Room title="You stopped at these" note="We kept your place." tone="bg-paper">
+          <div className="grid gap-x-10 gap-y-14 md:grid-cols-3">
             {recentDefs.map((d, i) => (
               <GalleryFrame key={d.id} def={d} index={i} />
             ))}
@@ -204,13 +185,13 @@ export function ExplorePage() {
         </Room>
       )}
 
-      <Room title="Wings of the gallery" note="Each wing holds one kind of component." tone="#12100d">
-        <div className="grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-4">
-          {byCategory.map((c, i) => (
+      <Room title="Every wing" note="One room for each kind of component. Take your time." tone="bg-sky">
+        <div className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-4">
+          {wings.map((c, i) => (
             <div key={c.id}>
-              <GalleryFrame def={c.hero!} index={i} />
-              <Link href={`/components?category=${c.id}`} className="mt-4 block text-center font-serif text-[15px] text-[#e7dcc6] underline-offset-4 hover:underline">
-                Enter {c.label} ({c.items.length})
+              <GalleryFrame def={c.hero} index={i} compact />
+              <Link href={`/components?category=${c.id}`} className="mt-4 inline-block text-[17px] font-bold tracking-[-0.02em] underline decoration-2 underline-offset-4 hover:text-cobalt-deep">
+                {c.label} ({c.items.length})
               </Link>
             </div>
           ))}

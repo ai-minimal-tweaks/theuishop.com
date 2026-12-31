@@ -27,7 +27,7 @@ export function convertControl(c: PropControl, type: ControlType): PropControl {
     case "number":
       return { type, ...base, default: asNum };
     case "color":
-      return { type, ...base, default: /^#|rgb|hsl/.test(asStr) ? asStr : "#a259ff" };
+      return { type, ...base, default: /^#|rgb|hsl/.test(asStr) ? asStr : "#2f6bff" };
     case "toggle":
       return { type, ...base, default: Boolean(c.default) };
     case "select":

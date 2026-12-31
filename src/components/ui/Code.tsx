@@ -7,7 +7,7 @@ import { cn } from ".";
 
 const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
   ssr: false,
-  loading: () => <div className="h-full min-h-24 animate-pulse bg-white/[.02]" />,
+  loading: () => <div className="h-full min-h-24 animate-pulse bg-fg/[.02]" />,
 });
 
 export type Lang = "tsx" | "json" | "html" | "css" | "js" | "bash" | "md" | "jsx" | "text";
@@ -62,7 +62,7 @@ export function CopyButton({ text, label = "Copy", toastLabel, className }: { te
 export function CodeBlock({ code, lang, filename, maxHeight = 420, className }: { code: string; lang: Lang; filename?: string; maxHeight?: number; className?: string }) {
   const ext = useExtensions(lang);
   return (
-    <div className={cn("fa-code overflow-hidden rounded-xl border border-line bg-[#0a0a0e]", className)}>
+    <div className={cn("on-ink shop-code overflow-hidden rounded-xl border border-line bg-bg", className)}>
       <div className="flex items-center justify-between border-b border-line px-3 py-2">
         <span className="truncate font-mono text-xs text-muted">{filename ?? lang}</span>
         <CopyButton text={code} toastLabel={`${filename ?? "Code"} copied`} />
@@ -77,7 +77,7 @@ export function CodeBlock({ code, lang, filename, maxHeight = 420, className }: 
 export function CodeEditor({ value, onChange, lang, height = 320, placeholder, ariaLabel }: { value: string; onChange: (v: string) => void; lang: Lang; height?: number; placeholder?: string; ariaLabel?: string }) {
   const ext = useExtensions(lang);
   return (
-    <div className="fa-code overflow-hidden rounded-xl border border-line bg-[#0a0a0e] focus-within:border-accent/50" aria-label={ariaLabel}>
+    <div className="on-ink shop-code overflow-hidden rounded-xl border border-line bg-bg focus-within:border-accent/50" aria-label={ariaLabel}>
       <CodeMirror value={value} onChange={onChange} theme="dark" height={`${height}px`} placeholder={placeholder} extensions={ext as never} basicSetup={{ lineNumbers: true, foldGutter: true }} />
     </div>
   );

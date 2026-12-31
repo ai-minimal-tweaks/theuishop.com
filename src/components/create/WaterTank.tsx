@@ -85,6 +85,10 @@ function Tank({ reduced }: { reduced: boolean }) {
   };
 
   useFrame((frame, dtRaw) => {
+    // Step back on narrow screens so the whole tank stays in view.
+    const back = Math.max(1, 1.22 / (frame.size.width / frame.size.height));
+    frame.camera.position.set(0, 2.4 * back, 7.2 * back);
+    frame.camera.lookAt(0, -0.4, 0);
     const dt = Math.min(dtRaw, 1 / 30);
     const t = frame.clock.elapsedTime;
     const s = state.current;
@@ -200,13 +204,13 @@ function Tank({ reduced }: { reduced: boolean }) {
       {/* Glass */}
       <mesh>
         <boxGeometry args={[W, H, D]} />
-        <meshPhysicalMaterial color="#d8f3ff" transparent opacity={0.08} roughness={0.05} metalness={0} clearcoat={1} side={THREE.BackSide} />
-        <Edges color="#bfe9ff" threshold={15} />
+        <meshPhysicalMaterial color="#ffffff" transparent opacity={0.08} roughness={0.05} metalness={0} clearcoat={1} side={THREE.BackSide} />
+        <Edges color="#16171b" threshold={15} lineWidth={2} />
       </mesh>
       {/* Water body below the surface */}
       <mesh position={[0, -H / 2 + waterBodyHeight / 2, 0]}>
         <boxGeometry args={[W - 0.06, waterBodyHeight, D - 0.06]} />
-        <meshPhysicalMaterial color="#0b8fd1" transparent opacity={0.55} roughness={0.15} />
+        <meshPhysicalMaterial color="#0a5fe8" transparent opacity={0.72} roughness={0.15} />
       </mesh>
       {/* Animated surface */}
       <mesh
@@ -216,17 +220,17 @@ function Tank({ reduced }: { reduced: boolean }) {
         onPointerDown={(e) => tank.current && splashAt(tank.current.worldToLocal(e.point.clone()), 1)}
         onPointerLeave={() => (state.current.last = null)}
       >
-        <meshPhysicalMaterial color="#1abcfe" transparent opacity={0.88} roughness={0.06} metalness={0.1} clearcoat={1} clearcoatRoughness={0.05} side={THREE.DoubleSide} />
+        <meshPhysicalMaterial color="#2b7bff" transparent opacity={0.9} roughness={0.06} metalness={0.1} clearcoat={1} clearcoatRoughness={0.05} side={THREE.DoubleSide} />
       </mesh>
       {/* Droplets */}
       <instancedMesh ref={drops} args={[undefined, undefined, MAX_DROPS]} frustumCulled={false}>
         <sphereGeometry args={[1, 10, 10]} />
-        <meshPhysicalMaterial color="#8fdcff" roughness={0.05} clearcoat={1} transparent opacity={0.95} />
+        <meshPhysicalMaterial color="#5b9aff" roughness={0.05} clearcoat={1} transparent opacity={0.95} />
       </instancedMesh>
       {/* Base */}
       <mesh position={[0, -H / 2 - 0.08, 0]}>
         <boxGeometry args={[W + 0.3, 0.16, D + 0.3]} />
-        <meshStandardMaterial color="#26262c" roughness={0.6} />
+        <meshStandardMaterial color="#16171b" roughness={0.6} />
       </mesh>
     </group>
   );
@@ -239,7 +243,7 @@ export default function WaterTank({ className }: { className?: string }) {
       <Canvas dpr={[1, 1.75]} camera={{ position: [0, 2.4, 7.2], fov: 36 }} gl={{ antialias: true, alpha: true }} onCreated={({ camera }) => camera.lookAt(0, -0.4, 0)}>
         <ambientLight intensity={0.6} />
         <directionalLight position={[3, 6, 4]} intensity={1.8} />
-        <pointLight position={[-4, 2, 3]} intensity={18} color="#a259ff" />
+        <pointLight position={[-4, 2, 3]} intensity={8} color="#ffffff" />
         <Environment resolution={128}>
           <Lightformer intensity={2.4} position={[0, 5, 2]} scale={[10, 2, 1]} />
           <Lightformer intensity={1.2} color="#bfe9ff" position={[-5, 1, 3]} scale={[2, 6, 1]} />

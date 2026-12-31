@@ -1,60 +1,115 @@
 "use client";
 import Link from "next/link";
-import { Bookmark, Clock, Trash2 } from "lucide-react";
-import { useMemo } from "react";
-import { actions, useHydrated, useStore } from "@/lib/store";
+import { useState } from "react";
+import { actions, toast, useHydrated, useStore } from "@/lib/store";
 import { useComponents } from "@/lib/registry";
-import { ComponentCard } from "./ComponentCard";
+import { downloadBlob, exportBag } from "@/lib/export";
+import { getDefaults, sanitizeValues, type ComponentDefinition } from "@/lib/schema";
+import { ComponentCard, formatLine, LiveThumbnail } from "./ComponentCard";
 import { GridSkeleton } from "./Skeletons";
-import { Button, EmptyState } from "../ui";
+import { Button } from "../ui";
+
+function BagRow({ def, tuned }: { def: ComponentDefinition; tuned: boolean }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <li onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="flex items-center gap-4 border-b border-line py-5 md:gap-6">
+      <Link href={`/components/${def.id}`} aria-label={`Open ${def.name}`} className="w-28 shrink-0 overflow-hidden rounded-xl border border-line-strong sm:w-44">
+        <LiveThumbnail def={def} active={hover} className="aspect-[16/11] w-full" />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <Link href={`/components/${def.id}`} className="block truncate text-xl font-bold tracking-[-0.03em] hover:text-accent md:text-2xl">
+          {def.name}
+        </Link>
+        <p className="mt-1 text-[15px] text-muted">{formatLine(def)}</p>
+        {tuned && <p className="mt-1 text-[15px] text-muted">Altered by you</p>}
+      </div>
+      <button
+        onClick={() => {
+          actions.toggleSaved(def.id);
+          toast("Put back on the shelf");
+        }}
+        aria-label={`Take ${def.name} out of the bag`}
+        className="h-11 shrink-0 rounded-full px-3 text-[15px] font-semibold text-muted underline-offset-4 hover:text-fg hover:underline"
+      >
+        Remove
+      </button>
+    </li>
+  );
+}
 
 export function SavedPage() {
   const saved = useStore((s) => s.saved);
   const recent = useStore((s) => s.recent);
+  const configs = useStore((s) => s.configs);
   const hydrated = useHydrated();
   const all = useComponents();
-  const savedDefs = useMemo(() => saved.map((id) => all.find((d) => d.id === id)).filter((d) => d !== undefined), [saved, all]);
-  const recentDefs = useMemo(() => recent.map((r) => all.find((d) => d.id === r.id)).filter((d) => d !== undefined), [recent, all]);
+  const [packing, setPacking] = useState(false);
   if (!hydrated) return <GridSkeleton />;
+
+  const items = saved.map((id) => all.find((d) => d.id === id)).filter((d) => d !== undefined);
+  const recentDefs = recent.slice(0, 8).map((r) => all.find((d) => d.id === r.id)).filter((d) => d !== undefined);
+
+  const checkout = async () => {
+    setPacking(true);
+    try {
+      const blob = await exportBag(items.map((def) => ({ def, values: configs[def.id] ? sanitizeValues(def, configs[def.id]) : getDefaults(def) })));
+      downloadBlob(blob, "the-ui-shop-bag.zip");
+      toast("All packed", { tone: "success", description: "the-ui-shop-bag.zip is on its way to your downloads." });
+    } catch (e) {
+      toast("The bag split", { tone: "error", description: (e as Error).message });
+    } finally {
+      setPacking(false);
+    }
+  };
+
   return (
-    <div className="mx-auto w-full max-w-[1440px] space-y-16 px-4 py-10 md:px-6">
-      <section>
-        <div className="mb-6">
-          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Saved components</h1>
-          <p className="mt-2 text-sm text-muted">Bookmarked components live here. Your playground configuration is remembered for each one.</p>
-        </div>
-        {savedDefs.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {savedDefs.map((d, i) => (
-              <ComponentCard key={d.id} def={d} index={i} />
-            ))}
+    <div className="flex-1">
+      <section className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 md:px-8 md:pt-16">
+        <h1 className="display text-[15vw] sm:text-7xl md:text-[92px]">Your bag</h1>
+        {items.length ? (
+          <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-16">
+            <ul className="border-t border-line">
+              {items.map((d) => (
+                <BagRow key={d.id} def={d} tuned={Boolean(configs[d.id])} />
+              ))}
+            </ul>
+            <aside className="h-fit rounded-[28px] bg-lime p-7 text-ink lg:sticky lg:top-24">
+              <p className="display text-4xl">
+                {items.length} thing{items.length === 1 ? "" : "s"}, ready to go
+              </p>
+              <p className="mt-4 text-[16px] leading-7">One ZIP with a folder for each component: every format it comes in, your settings, and a short README.</p>
+              <button onClick={checkout} disabled={packing} className="slab slab-white mt-7 w-full px-6 py-4 text-[17px] disabled:opacity-60">
+                {packing ? "Packing your bag" : "Download everything"}
+              </button>
+            </aside>
           </div>
         ) : (
-          <EmptyState icon={<Bookmark size={20} />} title="Nothing saved yet" description="Tap the bookmark on any component card or playground to save it here." action={<Link href="/components"><Button variant="primary">Browse components</Button></Link>} />
+          <div className="mt-8 rounded-[28px] bg-sky p-7 text-ink md:p-12">
+            <p className="display max-w-xl text-4xl md:text-6xl">It’s feeling a little light</p>
+            <p className="mt-5 max-w-md text-[17px] leading-8">Press the plus on any component and it lands in here. When you are done, download the lot in one go.</p>
+            <Link href="/components" className="slab mt-8 px-7 py-3.5 text-[17px]">
+              Go and fill it
+            </Link>
+          </div>
         )}
       </section>
-      <section id="recent" className="scroll-mt-24">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight">Recently viewed</h2>
-            <p className="mt-1 text-sm text-muted">The last {recent.length || "few"} playgrounds you opened.</p>
+      {recentDefs.length > 0 && (
+        <section id="recent" className="scroll-mt-16 bg-mist px-4 py-16 md:px-8 md:py-24">
+          <div className="mx-auto max-w-[1600px]">
+            <div className="mb-8 flex items-end justify-between gap-4">
+              <h2 className="display text-4xl md:text-6xl">Recently picked up</h2>
+              <Button variant="ghost" onClick={actions.clearRecent}>
+                Clear
+              </Button>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {recentDefs.map((d, i) => (
+                <ComponentCard key={d.id} def={d} index={i} />
+              ))}
+            </div>
           </div>
-          {recentDefs.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={actions.clearRecent}>
-              <Trash2 size={13} /> Clear
-            </Button>
-          )}
-        </div>
-        {recentDefs.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {recentDefs.map((d, i) => (
-              <ComponentCard key={d.id} def={d} index={i} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState icon={<Clock size={20} />} title="No history" description="Components you open in the playground will appear here." />
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

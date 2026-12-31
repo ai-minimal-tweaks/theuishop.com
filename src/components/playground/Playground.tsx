@@ -2,17 +2,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, BookOpen, Code2, Info, SlidersHorizontal, Trash2 } from "lucide-react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import type { ComponentDefinition, PropValue, PropValues } from "@/lib/schema";
 import { categoryLabel, getDefaults, getStoredValues, sanitizeValues, SOURCE_LABELS } from "@/lib/schema";
 import { actions, toast, useHydrated, useStore } from "@/lib/store";
 import { availableFormats, FORMAT_LABEL } from "@/lib/export";
-import { isBuiltin } from "@/lib/registry";
+import { isBuiltin, useComponents } from "@/lib/registry";
 import { ControlsPanel } from "./ControlsPanel";
 import { PreviewStage } from "./PreviewStage";
 import { ExportPanel } from "./ExportPanel";
-import { SaveButton, SourceBadge } from "../library/ComponentCard";
-import { Badge, Button, cn, Segmented } from "../ui";
+import { ComponentCard, SaveButton, SourceBadge } from "../library/ComponentCard";
+import { Footer } from "../shell/Footer";
+import { Button, cn, Segmented } from "../ui";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 export function Playground({ def }: { def: ComponentDefinition }) {
@@ -59,39 +60,30 @@ export function Playground({ def }: { def: ComponentDefinition }) {
   const controls = <ControlsPanel def={def} values={values} onChange={update} onReset={reset} />;
 
   return (
-    <div className="flex min-h-[calc(100dvh-56px)] flex-col lg:h-[calc(100dvh-56px)] lg:min-h-0">
-      <title>{`${def.name} playground · Figma Assets`}</title>
+    <>
+    <div className="flex min-h-[calc(100dvh-64px)] flex-col lg:h-[calc(100dvh-64px)] lg:min-h-[620px]">
+      <title>{`${def.name} playground · The UI Shop`}</title>
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5 md:px-5">
-        <Link href="/components" aria-label="Back to components" className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-white/5 hover:text-fg">
-          <ArrowLeft size={16} />
-        </Link>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate text-[15px] font-semibold tracking-tight">{def.name}</h1>
-            <Badge>v{def.version}</Badge>
-            {def.render.kind === "sandbox" && <Badge color="#ffc83d">Sandboxed</Badge>}
-            {def.render.kind === "declarative" && <Badge color="#1abcfe">Declarative</Badge>}
-          </div>
-          <p className="truncate text-xs text-subtle">
-            {categoryLabel(def.category)} {def.subcategory ? `· ${def.subcategory}` : ""}
+      <div className="flex items-center gap-4 border-b border-line px-4 py-3 md:px-6">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] text-muted">
+            <Link href="/components" className="hover:text-fg hover:underline">Components</Link>
+            <span aria-hidden> / </span>
+            <Link href={`/components?category=${def.category}`} className="hover:text-fg hover:underline">{categoryLabel(def.category)}</Link>
           </p>
+          <h1 className="mt-0.5 truncate text-2xl font-bold leading-tight tracking-[-0.04em] md:text-[28px]">{def.name}</h1>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <Link href={`/components/${def.id}/docs`} className="hidden sm:block">
-            <Button size="sm" variant="ghost">
-              <BookOpen size={14} /> Docs
-            </Button>
-          </Link>
-          <SaveButton id={def.id} className="!h-8 !w-8 border-line bg-panel-2" />
-        </div>
+        <Link href={`/components/${def.id}/docs`} className="hidden h-10 items-center rounded-full px-4 text-sm font-bold text-muted hover:bg-mist hover:text-fg sm:inline-flex">
+          Read the docs
+        </Link>
+        <SaveButton id={def.id} full className="h-10" />
       </div>
 
       {sandboxError && (
-        <div className="flex items-start gap-2 border-b border-brand-yellow/20 bg-brand-yellow/[.06] px-5 py-2 text-xs text-brand-yellow">
+        <div className="flex items-start gap-2 border-b border-warning/20 bg-warning/[.06] px-5 py-2 text-xs text-warning">
           <AlertTriangle size={14} className="mt-px shrink-0" />
           <span className="min-w-0 flex-1 font-mono">Sandbox: {sandboxError}</span>
-          <button onClick={() => setSandboxError(null)} className="text-brand-yellow/70 hover:text-brand-yellow">
+          <button onClick={() => setSandboxError(null)} className="text-warning/70 hover:text-warning">
             Dismiss
           </button>
         </div>
@@ -108,8 +100,8 @@ export function Playground({ def }: { def: ComponentDefinition }) {
               value={leftTab}
               onChange={setLeftTab}
               options={[
-                { value: "controls", label: <><SlidersHorizontal size={12} /> Controls</> },
-                { value: "info", label: <><Info size={12} /> Info</> },
+                { value: "controls", label: "Controls" },
+                { value: "info", label: "About" },
               ]}
             />
           </div>
@@ -120,8 +112,7 @@ export function Playground({ def }: { def: ComponentDefinition }) {
         </main>
         <aside className="flex min-h-0 flex-col border-l border-line bg-panel">
           <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-            <Code2 size={14} className="text-muted" />
-            <span className="text-sm font-medium">Export</span>
+            <h2 className="text-[15px] font-bold">Take it home</h2>
           </div>
           <div className="min-h-0 flex-1">
             <ExportPanel def={def} values={values} />
@@ -135,15 +126,15 @@ export function Playground({ def }: { def: ComponentDefinition }) {
         <div className="h-[56vh] min-h-[380px] border-b border-line">
           <PreviewStage def={def} values={values} onSandboxError={onSandboxError} />
         </div>
-        <div className="sticky top-14 z-10 border-b border-line bg-bg/90 p-2 backdrop-blur">
+        <div className="sticky top-16 z-10 border-b border-line bg-bg/90 p-2 backdrop-blur">
           <Segmented
             className="flex w-full"
             value={mobileTab}
             onChange={setMobileTab}
             options={[
               { value: "controls", label: "Controls" },
-              { value: "export", label: "Export" },
-              { value: "info", label: "Info" },
+              { value: "export", label: "Code" },
+              { value: "info", label: "About" },
             ]}
           />
         </div>
@@ -151,6 +142,30 @@ export function Playground({ def }: { def: ComponentDefinition }) {
       </div>
       )}
     </div>
+    <Related def={def} />
+    <Footer />
+    </>
+  );
+}
+
+/** Same aisle first, then our picks from the rest of the shop. */
+function Related({ def }: { def: ComponentDefinition }) {
+  const all = useComponents();
+  const items = all
+    .filter((d) => d.id !== def.id)
+    .sort((a, b) => Number(b.category === def.category) - Number(a.category === def.category) || b.popularity - a.popularity)
+    .slice(0, 4);
+  return (
+    <section className="border-t border-line bg-mist px-4 py-14 md:px-8 md:py-20">
+      <div className="mx-auto max-w-[1600px]">
+        <h2 className="display mb-8 text-4xl md:text-5xl">Goes well with</h2>
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {items.map((d, i) => (
+            <ComponentCard key={d.id} def={d} index={i} />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -168,34 +183,34 @@ function InfoPanel({ def, onDeleted }: { def: ComponentDefinition; onDeleted: ()
         <dd className="text-muted">{SOURCE_LABELS[def.source.platform]}</dd>
         {def.source.author && (
           <>
-            <dt className="text-subtle">Author</dt>
+            <dt className="text-subtle">Maker</dt>
             <dd className="text-muted">{def.source.author}</dd>
           </>
         )}
         <dt className="text-subtle">Exports</dt>
-        <dd className="flex flex-wrap gap-1">
-          {availableFormats(def).map((f) => (
-            <span key={f} className="rounded border border-line px-1.5 font-mono text-[10px] text-muted">
-              {FORMAT_LABEL[f]}
-            </span>
-          ))}
-        </dd>
+        <dd className="text-muted">{availableFormats(def).map((f) => FORMAT_LABEL[f]).join(", ")}</dd>
+        <dt className="text-subtle">Version</dt>
+        <dd className="text-muted">{def.version}</dd>
         <dt className="text-subtle">Dependencies</dt>
         <dd className="space-y-0.5 font-mono text-[11px] text-muted">
           {def.dependencies.length ? def.dependencies.map((d) => <div key={d.name}>{d.name}@{d.version}</div>) : "none"}
         </dd>
       </dl>
       {def.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {def.tags.map((t) => (
-            <Link key={t} href={`/components?q=${encodeURIComponent(t)}`} className="rounded-md bg-white/[.05] px-2 py-0.5 text-[11px] text-muted hover:text-fg">
-              #{t}
-            </Link>
+        <p className="text-xs leading-5 text-subtle">
+          Tagged{" "}
+          {def.tags.map((t, i) => (
+            <span key={t}>
+              {i > 0 && ", "}
+              <Link href={`/components?q=${encodeURIComponent(t)}`} className="text-muted underline-offset-2 hover:text-fg hover:underline">
+                {t}
+              </Link>
+            </span>
           ))}
-        </div>
+        </p>
       )}
       <Link href={`/components/${def.id}/docs`} className="flex items-center gap-2 text-xs text-accent hover:underline">
-        <BookOpen size={13} /> Full documentation
+        Read the full documentation
       </Link>
       {!builtin && (
         <Button

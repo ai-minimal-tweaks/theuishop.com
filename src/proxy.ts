@@ -33,7 +33,7 @@ export function proxy(request: NextRequest) {
   }
   return new NextResponse("Authentication required.", {
     status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Figma Assets admin", charset="UTF-8"' },
+    headers: { "WWW-Authenticate": 'Basic realm="The UI Shop admin", charset="UTF-8"' },
   });
 }
 

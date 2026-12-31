@@ -12,7 +12,7 @@ type GlowBadgeProps = {
 // Generated with Claude Code
 export default function GlowBadge({
   label = "Shipping today",
-  color = "#0acf83",
+  color = "#d7ff81",
   pulse = true,
   size = "md",
   speed = 1.6,
@@ -58,7 +58,7 @@ export default function StatCard({
   title = "Monthly revenue",
   value = "$48.2k",
   delta = "+12.4%",
-  accent = "#a259ff",
+  accent = "#2f6bff",
   trendUp = true,
   progress = 66,
 }: StatCardProps) {
@@ -83,7 +83,7 @@ export default function StatCard({
 
 <style>
   :root {
-    --primary-color: #1abcfe;
+    --primary-color: #c1dbfe;
     --text-color: #04121a;
     --radius: 14px;
     --label-size: 16px;
@@ -121,7 +121,7 @@ export default function StatCard({
   "category": "cards",
   "source": { "type": "custom", "platform": "platform" },
   "description": "A glassmorphism card component",
-  "preview": { "width": 500, "height": 320, "background": "linear-gradient(135deg,#a259ff,#1abcfe)" },
+  "preview": { "width": 500, "height": 320, "background": "linear-gradient(135deg,#2f6bff,#c1dbfe)" },
   "props": {
     "title": { "type": "text", "default": "Hello glass" },
     "background": { "type": "color", "default": "#ffffff", "value": "#ffffff" },

@@ -14,7 +14,7 @@ export type ToggleSwitchProps = {
 export default function ToggleSwitch({
   label = "Enable motion",
   width = 64,
-  onColor = "#0acf83",
+  onColor = "#d7ff81",
   offColor = "#2a2a33",
   knobColor = "#ffffff",
   bounce = true,

@@ -1,6 +1,6 @@
-# Figma Assets — figmassets.com
+# The UI Shop (theuishop.com)
 
-An AI-native component playground and UI library. Discover animated components, tweak them with
+A shop for animated UI components. Browse them running, tweak them with
 schema-generated controls, and export JSON, React, HTML/CSS, Tailwind or a ZIP. Import components
 from Claude Code, Figma Make, React, HTML/CSS or JSON.
 
@@ -26,7 +26,11 @@ npm run lint && npm run typecheck
 | Export engine | `src/lib/export/` | JSON, React, HTML/CSS, Tailwind, ZIP. `availableFormats()` only lists exporters that actually work. |
 | Import & conversion | `src/lib/import/`, `src/components/create/ImportWizard.tsx` | 7-step wizard; React prop inference, CSS-variable mapping, Figma Make asset detection, security checks. |
 | Sandbox | `src/lib/sandbox/srcdoc.ts`, `src/components/library/SandboxFrame.tsx` | Imported code runs only in `sandbox="allow-scripts"` iframes (opaque origin) with a strict CSP. |
-| Local persistence | `src/lib/store.ts` | Saved, recent, collections, user components and per-component configs in localStorage. |
-| Home 3D hero | `src/components/home/Hero3D.tsx` | React Three Fiber characters extruded from the logo pieces. |
+| Local persistence | `src/lib/store.ts` | Bag, recent, user components and per-component configs in localStorage. |
+| Home 3D hero | `src/components/home/Hero3D.tsx` | React Three Fiber scene: the UI tag swinging on its cord, plus a small cast that watches the pointer. |
 
-The logo riffs on the familiar design-tool grid; Figma Assets is not affiliated with Figma, Inc.
+## Brand
+
+- Colours and surfaces are tokens in `src/app/globals.css`. Add `on-ink` to any dark surface and every token inside flips to its readable dark value.
+- The logo geometry lives once, in `MARK` (`src/components/shell/Logo.tsx`), and drives the nav mark, the 3D hero and the closing animation. `public/icon.svg` is the static favicon.
+- Files and browser data from when the site was called Figma Assets still load: see `SourcePlatform` in `src/lib/schema.ts` and `LEGACY_KEY` in `src/lib/store.ts`.

@@ -28,7 +28,7 @@ export function ControlsPanel({ def, values, onChange, onReset }: { def: Compone
     <div>
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-panel/95 px-4 py-2.5 backdrop-blur">
         <span className="text-xs text-subtle">
-          {Object.keys(def.props).length} properties{modifiedCount ? ` · ${modifiedCount} modified` : ""}
+          {Object.keys(def.props).length} properties{modifiedCount ? `, ${modifiedCount} changed` : ""}
         </span>
         <Button size="sm" variant="ghost" onClick={onReset} disabled={!modifiedCount} className="h-7 px-2 text-xs">
           <RotateCcw size={12} /> Reset
@@ -39,7 +39,7 @@ export function ControlsPanel({ def, values, onChange, onReset }: { def: Compone
           <button
             onClick={() => setCollapsed((c) => ({ ...c, [group]: !c[group] }))}
             aria-expanded={!collapsed[group]}
-            className="flex w-full items-center justify-between px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[.12em] text-subtle hover:text-muted"
+            className="flex w-full items-center justify-between px-4 py-2.5 text-[15px] font-bold text-fg"
           >
             {group}
             <ChevronDown size={13} className={cn("transition-transform", collapsed[group] && "-rotate-90")} />

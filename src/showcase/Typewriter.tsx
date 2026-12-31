@@ -19,7 +19,7 @@ export default function Typewriter({
   prefix = "We craft",
   fontSize = 44,
   color = "#ededf0",
-  accent = "#a259ff",
+  accent = "#2f6bff",
   typeSpeed = 70,
   deleteSpeed = 35,
   pause = 1400,

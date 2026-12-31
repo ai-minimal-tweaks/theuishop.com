@@ -5,7 +5,7 @@ import type { ComponentType } from "react";
 function Loading() {
   return (
     <div className="grid h-full w-full place-items-center">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-white/70" />
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-current/20 border-t-current" />
     </div>
   );
 }

@@ -296,7 +296,7 @@ function inferControl(key: string, def: unknown, tsType?: string): PropControl |
   if (typeof def === "string" && isColor(def)) return { type: "color", label, default: def };
   if (typeof def === "string" || tsType?.trim() === "string") {
     const d = typeof def === "string" ? def : "";
-    if (/colou?r/i.test(key) && !d) return { type: "color", label, default: "#a259ff" };
+    if (/colou?r/i.test(key) && !d) return { type: "color", label, default: "#2f6bff" };
     return d.includes("\n") || d.length > 60 ? { type: "textarea", label, default: d } : { type: "text", label, default: d };
   }
   return null;
@@ -448,7 +448,7 @@ export function parseHtml(input: { html: string; css?: string; js?: string }, pl
   result.checks.push(
     n
       ? { level: "ok", title: `Mapped ${n} CSS custom properties to controls` }
-      : { level: "warn", title: "No CSS custom properties found", detail: "Declare variables like `:root { --primary-color: #a259ff }` to make them configurable." },
+      : { level: "warn", title: "No CSS custom properties found", detail: "Declare variables like `:root { --primary-color: #2f6bff }` to make them configurable." },
   );
   scanSecurity(`${html}\n${js}`, result);
   scanAssets(`${html}\n${css}`, result);

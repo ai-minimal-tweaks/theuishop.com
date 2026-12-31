@@ -16,7 +16,7 @@ class Boundary extends Component<{ children: ReactNode; resetKey: string }, { er
   render() {
     if (this.state.error)
       return (
-        <div className="grid h-full w-full place-items-center p-6 text-center">
+        <div className="on-ink grid h-full w-full place-items-center p-6 text-center">
           <div>
             <p className="text-sm font-medium text-danger">This component failed to render</p>
             <p className="mt-1 max-w-sm font-mono text-xs text-muted">{this.state.error}</p>
@@ -60,9 +60,9 @@ export function ComponentRenderer({ def, values, onSandboxError }: { def: Compon
   return (
     <Boundary resetKey={def.id}>
       {fill ? (
-        <div className="absolute inset-0">{content}</div>
+        <div className="on-ink absolute inset-0">{content}</div>
       ) : (
-        <div className="absolute inset-0 flex items-center-safe justify-center-safe overflow-auto" style={{ padding: def.preview.padding }}>
+        <div className="on-ink absolute inset-0 flex items-center-safe justify-center-safe overflow-auto" style={{ padding: def.preview.padding }}>
           {content}
         </div>
       )}

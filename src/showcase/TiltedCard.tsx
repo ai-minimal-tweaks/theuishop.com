@@ -22,8 +22,8 @@ export default function TiltedCard({
   tilt = 14,
   hoverScale = 1.05,
   radius = 24,
-  colorA = "#ff7262",
-  colorB = "#a259ff",
+  colorA = "#c9b2f7",
+  colorB = "#2f6bff",
   glare = true,
 }: TiltedCardProps) {
   const ref = useRef<HTMLDivElement>(null);

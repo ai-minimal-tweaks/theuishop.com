@@ -1,37 +1,72 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------
-   Figma Assets design tokens (dark-first)
+   The UI Shop design tokens
+   Paper surfaces, near-black ink, and three shop colours:
+   lime, sky and mist. Cobalt comes from the logo and marks
+   anything you can act on.
 ---------------------------------------------------------------- */
 :root {
-  --bg: #0b0b0d;
-  --bg-elev: #131316;
-  --panel: #18181c;
-  --panel-2: #1f1f24;
-  --border: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.2);
-  --fg: #f4f4f6;
-  --fg-muted: #b4b4bf;
-  --fg-subtle: #83838f;
-  /* Figma-style canvas and selection */
-  --canvas: #1e1e1e;
-  --fig-panel: #2c2c2c;
-  --fig-border: #444444;
-  --selection: #0d99ff;
-  --accent: #a259ff;
-  --accent-2: #1abcfe;
-  --brand-red: #f24e1e;
-  --brand-orange: #ff7262;
-  --brand-purple: #a259ff;
-  --brand-blue: #1abcfe;
-  --brand-green: #0acf83;
-  --brand-yellow: #ffc83d;
-  --danger: #ff5c5c;
-  --success: #2ee59d;
+  --stone: #e3e4df;
+  --paper: #fafafa;
+  --mist: #ebebe8;
+  --ink: #16171b;
+  --lime: #d7ff81;
+  --lime-deep: #8fbf3a;
+  --sky: #c1dbfe;
+  --sky-deep: #7ea9de;
+  --lilac: #c9b2f7;
+  --cobalt: #0a5fe8;
+  --cobalt-deep: #0139af;
+
+  --bg: var(--paper);
+  --bg-elev: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f3f3f0;
+  --border: rgba(22, 23, 27, 0.14);
+  --border-strong: rgba(22, 23, 27, 0.32);
+  --fg: #0e0f12;
+  --fg-muted: #4b4d55;
+  --fg-subtle: #686a73;
+  --accent: var(--cobalt);
+  --danger: #c42b1c;
+  --success: #24741a;
+  --warning: #8a5a00;
+  color-scheme: light;
+}
+
+/* Dark surfaces (ink cards, code blocks, component stages) re-map the same
+   tokens, so everything placed on them stays readable. */
+.on-ink {
+  --bg: #16171b;
+  --bg-elev: #101114;
+  --panel: #1e2025;
+  --panel-2: #282a31;
+  --border: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.34);
+  --fg: #f6f6f4;
+  --fg-muted: #bfc1c9;
+  --fg-subtle: #979aa5;
+  --accent: #8fbcff;
+  --danger: #ff8a7d;
+  --success: var(--lime);
+  --warning: #ffd166;
+  color: var(--fg);
   color-scheme: dark;
 }
 
 @theme inline {
+  --color-stone: var(--stone);
+  --color-paper: var(--paper);
+  --color-mist: var(--mist);
+  --color-ink: var(--ink);
+  --color-lime: var(--lime);
+  --color-lime-deep: var(--lime-deep);
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
+  --color-lilac: var(--lilac);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-deep: var(--cobalt-deep);
   --color-bg: var(--bg);
   --color-bg-elev: var(--bg-elev);
   --color-panel: var(--panel);
@@ -42,20 +77,10 @@
   --color-muted: var(--fg-muted);
   --color-subtle: var(--fg-subtle);
   --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
-  --color-canvas: var(--canvas);
-  --color-fig-panel: var(--fig-panel);
-  --color-fig-border: var(--fig-border);
-  --color-selection: var(--selection);
   --color-danger: var(--danger);
   --color-success: var(--success);
-  --color-brand-red: var(--brand-red);
-  --color-brand-orange: var(--brand-orange);
-  --color-brand-purple: var(--brand-purple);
-  --color-brand-blue: var(--brand-blue);
-  --color-brand-green: var(--brand-green);
-  --color-brand-yellow: var(--brand-yellow);
-  --font-sans: var(--font-geist-sans);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-shop);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -68,17 +93,18 @@ body {
 }
 
 body {
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-shop), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: rgba(162, 89, 255, 0.35);
+  background: var(--lime);
+  color: var(--ink);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+  scrollbar-color: color-mix(in srgb, var(--fg) 25%, transparent) transparent;
 }
 
 :focus-visible {
@@ -86,68 +112,116 @@ body {
   outline-offset: 2px;
 }
 
-.bg-grid {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 32px 32px;
+/* Tight, heavy headline type. */
+.display {
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
+  text-wrap: balance;
 }
 
-.bg-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
-  background-size: 18px 18px;
+/* A button cut from a slab: it has a side, and it presses down. */
+.slab {
+  --side: var(--lime-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1.5px solid var(--ink);
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 650;
+  border-radius: 999px;
+  box-shadow: 0 6px 0 -0.5px var(--side), 0 6px 0 1px var(--ink);
+  transition: transform 0.16s cubic-bezier(0.3, 0.7, 0.3, 1.4), box-shadow 0.16s;
+}
+.slab:hover {
+  transform: translateY(-2px) rotate(-1.2deg);
+  box-shadow: 0 8px 0 -0.5px var(--side), 0 8px 0 1px var(--ink);
+}
+.slab:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 -0.5px var(--side), 0 1px 0 1px var(--ink);
+}
+.slab-sky {
+  --side: var(--sky-deep);
+  background: var(--sky);
+}
+.slab-white {
+  --side: #c9c9c4;
+  background: #fff;
+}
+.on-ink .slab {
+  border-color: #0b0c0e;
+}
+
+.bg-grid {
+  background-color: #0b0b0f;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 .bg-checker {
   background-color: #1a1a1f;
   background-image:
-    linear-gradient(45deg, #24242a 25%, transparent 25%),
-    linear-gradient(-45deg, #24242a 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #24242a 75%),
-    linear-gradient(-45deg, transparent 75%, #24242a 75%);
+    linear-gradient(45deg, #2c2c33 25%, transparent 25%),
+    linear-gradient(-45deg, #2c2c33 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #2c2c33 75%),
+    linear-gradient(-45deg, transparent 75%, #2c2c33 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 
-.text-gradient-brand {
-  background: linear-gradient(90deg, #f24e1e, #ff7262, #a259ff, #1abcfe, #0acf83);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.shop-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2316171b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 5 4.5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 11px;
 }
 
 /* Range input styling */
-input[type="range"].fa-range {
+input[type="range"].shop-range {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
   background: linear-gradient(
     to right,
-    var(--accent) 0%,
-    var(--accent) var(--fill, 50%),
-    rgba(255, 255, 255, 0.1) var(--fill, 50%),
-    rgba(255, 255, 255, 0.1) 100%
+    var(--fg) 0%,
+    var(--fg) var(--fill, 50%),
+    color-mix(in srgb, var(--fg) 16%, transparent) var(--fill, 50%),
+    color-mix(in srgb, var(--fg) 16%, transparent) 100%
   );
   outline: none;
 }
-input[type="range"].fa-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  background: #fff;
-  border: 0;
-  box-shadow: 0 0 0 4px rgba(162, 89, 255, 0.25);
-  cursor: pointer;
+input[type="range"].shop-range:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
 }
-input[type="range"].fa-range::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+input[type="range"].shop-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
-  background: #fff;
-  border: 0;
-  cursor: pointer;
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  cursor: grab;
+  transition: transform 0.15s;
+}
+input[type="range"].shop-range::-webkit-slider-thumb:active {
+  transform: scale(1.2);
+  cursor: grabbing;
+}
+input[type="range"].shop-range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  cursor: grab;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -162,21 +236,14 @@ input[type="range"].fa-range::-moz-range-thumb {
 }
 
 /* CodeMirror inside our panels */
-.fa-code .cm-editor {
+.shop-code .cm-editor {
   background: transparent !important;
   font-size: 12.5px;
 }
-.fa-code .cm-gutters {
+.shop-code .cm-gutters {
   background: transparent !important;
   border-right: 1px solid var(--border) !important;
 }
-.fa-code .cm-editor.cm-focused {
+.shop-code .cm-editor.cm-focused {
   outline: none;
-}
-
-/* Figma-style canvas: dotted grid on the editor background */
-.bg-figma-canvas {
-  background-color: var(--canvas);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-  background-size: 20px 20px;
 }

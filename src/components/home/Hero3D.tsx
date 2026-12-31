@@ -1,380 +1,431 @@
 "use client";
 /**
- * The Figma Assets crew: six 3D characters extruded from the pieces of the
- * logo. They drop in, assemble into the mark, follow your cursor with their
- * eyes, blink, bounce when poked and periodically break into a wave.
+ * The shop window: the UI tag hangs on its cord from the top of the hero and
+ * swings like a real one. Push it with the cursor, or click it for sparks.
+ * Around it floats a small cast cut from the same thick card: a cursor, a
+ * heart and a star that watch the pointer, and a switch you can flip.
  */
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Float, Lightformer } from "@react-three/drei";
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Edges, Environment, Lightformer } from "@react-three/drei";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { LogoMark } from "../shell/Logo";
+import { MARK } from "../shell/Logo";
 
-type PieceKind = "left" | "right" | "sparkle" | "drop" | "gem";
-type CharacterDef = { kind: PieceKind; color: string; cell: [number, number]; scatter: [number, number, number]; name: string };
+const INK = "#16171b";
+const LIME = "#d7ff81";
+const LIME_DEEP = "#8fbf3a";
 
-const CELL = 1.22;
-const CREW: CharacterDef[] = [
-  { kind: "left", color: "#F24E1E", cell: [-0.5, 1], scatter: [-2.6, 1.5, -0.6], name: "Red" },
-  { kind: "right", color: "#FF7262", cell: [0.5, 1], scatter: [2.5, 1.9, -1.2], name: "Coral" },
-  { kind: "left", color: "#A259FF", cell: [-0.5, 0], scatter: [-3.0, -0.6, 0.4], name: "Violet" },
-  { kind: "sparkle", color: "#1ABCFE", cell: [0.5, 0], scatter: [0.1, 0.6, 1.2], name: "Spark" },
-  { kind: "drop", color: "#0ACF83", cell: [-0.5, -1], scatter: [-1.1, -1.8, 0.6], name: "Mint" },
-  { kind: "gem", color: "#FFC83D", cell: [0.5, -1], scatter: [2.4, -1.3, 0.2], name: "Gem" },
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const outBack = (x: number) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+
+function svgShapes(d: string) {
+  const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`);
+  return paths.flatMap((p) => p.toShapes());
+}
+
+/** Extrudes SVG artwork, centred on (cx, cy) with y pointing up. */
+function extrude(d: string, cx: number, cy: number, depth: number, bevel: number) {
+  const shapes = svgShapes(d);
+  const g = new THREE.ExtrudeGeometry(shapes, {
+    depth,
+    curveSegments: 40,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelOffset: -bevel,
+    bevelSegments: 10,
+  });
+  g.translate(-cx, -cy, -depth / 2);
+  // Half a turn about x flips the y axis without turning the faces inside out.
+  g.rotateX(Math.PI);
+  return g;
+}
+
+/* ------------------------------- Sparks ------------------------------- */
+
+const SPARKS = 26;
+type Spark = { life: number; p: THREE.Vector3; v: THREE.Vector3; spin: number; size: number };
+
+function useSparks() {
+  const list = useRef<Spark[]>(Array.from({ length: SPARKS }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), spin: 0, size: 1 })));
+  const burst = (x: number, y: number, unit: number) => {
+    list.current.forEach((s, i) => {
+      const a = (i / SPARKS) * Math.PI * 2 + Math.random() * 0.4;
+      const speed = (190 + Math.random() * 330) * unit;
+      s.life = 0.7 + Math.random() * 0.5;
+      s.p.set(x, y, 40 * unit);
+      s.v.set(Math.cos(a) * speed, Math.sin(a) * speed + 120 * unit, 0);
+      s.spin = (Math.random() - 0.5) * 12;
+      s.size = (0.6 + Math.random() * 0.9) * unit;
+    });
+  };
+  return { list, burst };
+}
+
+function Sparks({ list }: { list: React.RefObject<Spark[]> }) {
+  const fill = useRef<THREE.InstancedMesh>(null);
+  const line = useRef<THREE.InstancedMesh>(null);
+  const geo = useMemo(() => new THREE.ShapeGeometry(svgShapes(MARK.spark), 8), []);
+  const dummy = useRef(new THREE.Object3D());
+  useFrame(({ viewport, size }, dtRaw) => {
+    const dt = Math.min(dtRaw, 1 / 30);
+    const unit = viewport.height / size.height;
+    list.current.forEach((s, i) => {
+      s.life = Math.max(0, s.life - dt);
+      s.v.y -= 620 * unit * dt;
+      s.p.addScaledVector(s.v, dt);
+      const k = s.life > 0 ? Math.min(1, s.life * 4) : 0;
+      const o = dummy.current;
+      o.rotation.set(0, 0, s.spin * s.life);
+      o.position.copy(s.p);
+      o.scale.setScalar(s.size * k || 1e-6);
+      o.updateMatrix();
+      fill.current?.setMatrixAt(i, o.matrix);
+      o.position.z -= 0.5 * unit;
+      o.scale.setScalar(s.size * 1.38 * k || 1e-6);
+      o.updateMatrix();
+      line.current?.setMatrixAt(i, o.matrix);
+    });
+    if (fill.current) fill.current.instanceMatrix.needsUpdate = true;
+    if (line.current) line.current.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <>
+      <instancedMesh ref={line} args={[geo, undefined, SPARKS]} frustumCulled={false}>
+        <meshBasicMaterial color={INK} side={THREE.DoubleSide} toneMapped={false} />
+      </instancedMesh>
+      <instancedMesh ref={fill} args={[geo, undefined, SPARKS]} frustumCulled={false}>
+        <meshBasicMaterial color={LIME} side={THREE.DoubleSide} toneMapped={false} />
+      </instancedMesh>
+    </>
+  );
+}
+
+/* --------------------------------- Tag --------------------------------- */
+
+const CX = 75;
+const CY = 79;
+/** Distance from the middle of the tag up to the point it hangs from, in mark units. */
+const HANG = 150;
+
+/** The cord as one line: down in front, through the eyelet, back up behind. */
+const CORD: [number, number, number][] = [
+  [122, -140, 0], [121, -50, 2], [118.6, -4, 5], [113, 14, 10], [101, 31, 15], [91, 39.5, 16.5], [86.6, 47, 13], [86, 51.6, 4],
+  [84, 51, -11], [76, 46.6, -14], [60, 40, -13], [44, 24, -9], [33.5, 4, -5], [30, -10, -3], [28, -50, 0], [27, -140, 0],
 ];
 
-function makeShape(kind: PieceKind): THREE.Shape {
-  const s = new THREE.Shape();
-  const r = 0.5;
-  switch (kind) {
-    case "left":
-      s.moveTo(0.5, -0.5);
-      s.lineTo(0, -0.5);
-      s.absarc(0, 0, r, -Math.PI / 2, Math.PI / 2, true);
-      s.lineTo(0.5, 0.5);
-      s.closePath();
-      break;
-    case "right":
-      s.moveTo(-0.5, -0.5);
-      s.lineTo(0, -0.5);
-      s.absarc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
-      s.lineTo(-0.5, 0.5);
-      s.closePath();
-      break;
-    case "drop":
-      s.moveTo(0.5, 0.5);
-      s.lineTo(0, 0.5);
-      s.absarc(0, 0, r, Math.PI / 2, Math.PI * 2, false);
-      s.lineTo(0.5, 0.5);
-      s.closePath();
-      break;
-    case "sparkle": {
-      const k = 0.1, R = 0.62;
-      s.moveTo(0, R);
-      s.quadraticCurveTo(k, k, R, 0);
-      s.quadraticCurveTo(k, -k, 0, -R);
-      s.quadraticCurveTo(-k, -k, -R, 0);
-      s.quadraticCurveTo(-k, k, 0, R);
-      break;
-    }
-    case "gem": {
-      const w = 0.62, rr = 0.14;
-      s.moveTo(-w / 2 + rr, -w / 2);
-      s.lineTo(w / 2 - rr, -w / 2);
-      s.quadraticCurveTo(w / 2, -w / 2, w / 2, -w / 2 + rr);
-      s.lineTo(w / 2, w / 2 - rr);
-      s.quadraticCurveTo(w / 2, w / 2, w / 2 - rr, w / 2);
-      s.lineTo(-w / 2 + rr, w / 2);
-      s.quadraticCurveTo(-w / 2, w / 2, -w / 2, w / 2 - rr);
-      s.lineTo(-w / 2, -w / 2 + rr);
-      s.quadraticCurveTo(-w / 2, -w / 2, -w / 2 + rr, -w / 2);
-      break;
-    }
-  }
-  return s;
-}
-
-const DEPTH = 0.42;
-
-function useGeometry(kind: PieceKind) {
-  return useMemo(() => {
-    const g = new THREE.ExtrudeGeometry(makeShape(kind), {
-      depth: DEPTH,
-      bevelEnabled: true,
-      bevelThickness: 0.09,
-      bevelSize: 0.07,
-      bevelSegments: 8,
-      curveSegments: 48,
-    });
-    g.center();
-    g.computeVertexNormals();
-    return g;
-  }, [kind]);
-}
-
-const easeOutBack = (x: number) => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-
-export type CrewHandle = { wave: () => void; toggle: () => void };
-
-type CharacterProps = {
-  def: CharacterDef;
-  index: number;
-  assembled: boolean;
-  reduced: boolean;
-  waveAt: React.MutableRefObject<number>;
-};
-
-function Character({ def, index, assembled, reduced, waveAt }: CharacterProps) {
-  const geom = useGeometry(def.kind);
-  const group = useRef<THREE.Group>(null);
+function Tag({ reduced, onSpark }: { reduced: boolean; onSpark: (x: number, y: number, unit: number) => void }) {
+  const pivot = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
-  const pupils = useRef<THREE.Group[]>([]);
-  const eyes = useRef<THREE.Group>(null);
-  const jump = useRef({ start: -10, spin: 0 });
-  const poked = useRef(false);
-  const lastWave = useRef(-100);
-  const blink = useRef({ next: 1.5 + ((index * 1.37) % 4), until: 0 });
-  const [hovered, setHovered] = useState(false);
-  const vecs = useRef({ target: new THREE.Vector3(), look: new THREE.Vector3() });
-  const { viewport } = useThree();
+  const phys = useRef({ a: 0.55, v: 0, twist: 0, tv: 0, lastX: 0, over: false });
+  const geo = useMemo(
+    () => ({
+      u: extrude(MARK.u, CX, CY, 9, 5),
+      heel: extrude(MARK.heel, CX, CY, 7, 3.4),
+      i: extrude(MARK.i, CX, CY, 9, 5),
+      cord: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(CORD.map(([x, y, z]) => new THREE.Vector3(x - CX, CY - y, z))), 220, 3.3, 14),
+    }),
+    [],
+  );
 
-  const formation = useMemo(() => new THREE.Vector3(def.cell[0] * CELL * 1.1, def.cell[1] * CELL * 1.07, 0), [def.cell]);
-  const scatter = useMemo(() => new THREE.Vector3(...def.scatter), [def.scatter]);
-  const faceZ = DEPTH / 2 + 0.1;
-  const eyeY = def.kind === "drop" ? 0.06 : def.kind === "sparkle" ? 0.08 : def.kind === "gem" ? 0.05 : 0.06;
-  const eyeX = def.kind === "sparkle" || def.kind === "gem" ? 0.1 : def.kind === "left" ? 0.02 : def.kind === "right" ? -0.02 : 0;
-  const eyeGap = def.kind === "sparkle" || def.kind === "gem" ? 0.085 : 0.13;
-  const eyeR = def.kind === "sparkle" || def.kind === "gem" ? 0.06 : 0.085;
+  useFrame(({ viewport, size, pointer, clock }, dtRaw) => {
+    if (!pivot.current || !body.current) return;
+    const unit = viewport.height / size.height;
+    const small = size.width < 640;
+    // Sized in screen pixels so the headline below always clears it.
+    const scale = ((small ? 150 : Math.min(215, size.height * 0.31)) / 79) * unit;
+    const top = viewport.height / 2;
+    const centre = top - (small ? 118 : Math.min(150, size.height * 0.215)) * unit;
+    pivot.current.scale.setScalar(scale);
 
-  useFrame((state, dt) => {
-    const g = group.current, b = body.current;
-    if (!g || !b) return;
-    const { target, look } = vecs.current;
-    const t = state.clock.elapsedTime;
-    // Drop-in entrance
-    const entry = reduced ? 1 : clamp01((t - 0.25 - index * 0.14) / 0.9);
-    const base = assembled ? formation : scatter;
-    target.copy(base);
-    if (!reduced) {
-      target.y += Math.sin(t * 1.4 + index * 1.1) * (assembled ? 0.05 : 0.18);
-      if (!assembled) target.x += Math.cos(t * 0.6 + index) * 0.15;
+    const p = phys.current;
+    const dt = Math.min(dtRaw, 1 / 30);
+    const drop = reduced ? 1 : outBack(clamp01((clock.elapsedTime - 0.15) / 0.8));
+    pivot.current.position.set(0, centre + HANG * scale + (1 - drop) * viewport.height * 0.7, 0);
+    if (reduced) return;
+
+    // The cursor pushes the tag as it brushes past.
+    const dx = pointer.x - p.lastX;
+    p.lastX = pointer.x;
+    if (p.over && Math.abs(dx) < 0.5) {
+      p.v += dx * 9;
+      p.tv += dx * 16;
     }
-    if (poked.current) {
-      poked.current = false;
-      jump.current = { start: t, spin: 1 };
-    }
-    // Wave: periodic jump in sequence
-    if (waveAt.current !== lastWave.current && t >= waveAt.current + index * 0.11) {
-      lastWave.current = waveAt.current;
-      if (t - waveAt.current < 1.5) jump.current = { start: t, spin: index % 3 === 1 ? 1 : 0 };
-    }
-    const jt = (t - jump.current.start) / 0.75;
-    let squash = 1;
-    if (jt >= 0 && jt <= 1) {
-      target.y += Math.sin(Math.PI * jt) * 0.9;
-      squash = jt < 0.12 ? 1 - jt * 1.5 : jt > 0.88 ? 1 - (1 - jt) * 1.5 : 1 + Math.sin(Math.PI * jt) * 0.08;
-    }
-    const k = 1 - Math.pow(0.0015, dt);
-    g.position.lerp(target, entry < 1 ? 1 : k * 0.9);
-    if (entry < 1) g.position.y = THREE.MathUtils.lerp(9 + index * 0.6, target.y, easeOutBack(entry));
-    // Body tilts toward the pointer; spin on flips.
-    const px = state.pointer.x, py = state.pointer.y;
-    const spin = jt >= 0 && jt <= 1 && jump.current.spin ? jt * Math.PI * 2 : 0;
-    b.rotation.y = THREE.MathUtils.lerp(b.rotation.y, px * 0.45 + (hovered ? 0.2 : 0), k);
-    b.rotation.x = THREE.MathUtils.lerp(b.rotation.x, -py * 0.3, k);
-    b.rotation.z = spin ? spin : THREE.MathUtils.lerp(b.rotation.z, hovered ? Math.sin(t * 12) * 0.06 : 0, k);
-    const sy = squash, sx = 1 + (1 - squash) * 0.6;
-    b.scale.set(THREE.MathUtils.lerp(b.scale.x, sx * (hovered ? 1.06 : 1), 0.3), THREE.MathUtils.lerp(b.scale.y, sy * (hovered ? 1.06 : 1), 0.3), b.scale.z);
-    // Eyes follow pointer
-    look.set((px * viewport.width) / 2 - g.position.x, (py * viewport.height) / 2 - g.position.y, 4);
-    look.normalize();
-    pupils.current.forEach((p) => {
-      if (!p) return;
-      p.position.x = THREE.MathUtils.lerp(p.position.x, look.x * eyeR * 0.45, 0.2);
-      p.position.y = THREE.MathUtils.lerp(p.position.y, look.y * eyeR * 0.45, 0.2);
-    });
-    // Blink
-    if (!reduced && eyes.current) {
-      if (t > blink.current.next) {
-        blink.current.until = t + 0.12;
-        blink.current.next = t + 2 + Math.random() * 5;
-      }
-      const closed = t < blink.current.until;
-      eyes.current.scale.y = THREE.MathUtils.lerp(eyes.current.scale.y, closed ? 0.08 : 1, 0.5);
-    }
+    const breeze = Math.sin(clock.elapsedTime * 0.7) * 0.05 + Math.sin(clock.elapsedTime * 1.9) * 0.02;
+    p.v += (-11 * Math.sin(p.a) - 0.85 * p.v + breeze) * dt;
+    p.a = THREE.MathUtils.clamp(p.a + p.v * dt, -0.7, 0.7);
+    p.tv += (-26 * (p.twist - pointer.x * 0.28) - 2.4 * p.tv) * dt;
+    p.twist = THREE.MathUtils.clamp(p.twist + p.tv * dt, -0.9, 0.9);
+    pivot.current.rotation.z = p.a;
+    body.current.rotation.y = p.twist;
+    body.current.rotation.x = THREE.MathUtils.lerp(body.current.rotation.x, -pointer.y * 0.12, 0.06);
   });
 
+  const poke = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    const p = phys.current;
+    const side = body.current ? body.current.worldToLocal(e.point.clone()).x : 0;
+    p.v += side > 0 ? -1.9 : 1.9;
+    p.tv += side > 0 ? 7 : -7;
+    if (!reduced && pivot.current) onSpark(e.point.x, e.point.y, pivot.current.scale.x / 2.7);
+  };
+
   return (
-    <group ref={group} position={[scatter.x, 9, scatter.z]}>
-      <group
-        ref={body}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-          document.body.style.cursor = "pointer";
-        }}
-        onPointerOut={() => {
-          setHovered(false);
-          document.body.style.cursor = "";
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          poked.current = true;
-        }}
-      >
-        <mesh geometry={geom} castShadow rotation={[0, 0, def.kind === "gem" ? Math.PI / 4 : 0]}>
-          <meshPhysicalMaterial color={def.color} roughness={0.28} metalness={0.02} clearcoat={1} clearcoatRoughness={0.18} sheen={0.4} sheenColor="#ffffff" />
-        </mesh>
-        {/* Face */}
-        <group position={[eyeX, eyeY, faceZ]}>
-          <group ref={eyes}>
-            {[-1, 1].map((side, i) => (
-              <group key={side} position={[side * eyeGap, 0, 0]}>
-                <mesh>
-                  <sphereGeometry args={[eyeR, 24, 24]} />
-                  <meshStandardMaterial color="#ffffff" roughness={0.15} />
-                </mesh>
-                <group
-                  ref={(n) => {
-                    if (n) pupils.current[i] = n;
-                  }}
-                >
-                  <mesh position={[0, 0, eyeR * 0.72]}>
-                    <sphereGeometry args={[eyeR * 0.52, 20, 20]} />
-                    <meshStandardMaterial color="#0b0b10" roughness={0.1} />
-                  </mesh>
-                  <mesh position={[eyeR * 0.18, eyeR * 0.2, eyeR * 1.15]}>
-                    <sphereGeometry args={[eyeR * 0.14, 10, 10]} />
-                    <meshBasicMaterial color="#ffffff" />
-                  </mesh>
-                </group>
-              </group>
-            ))}
-          </group>
-          {/* Smile */}
-          <mesh position={[0, -eyeR * 1.7, 0.02]} rotation={[0, 0, Math.PI]}>
-            <torusGeometry args={[eyeR * 0.75, eyeR * 0.18, 8, 24, Math.PI]} />
-            <meshStandardMaterial color="#0b0b10" roughness={0.3} />
+    <group ref={pivot}>
+      <group position={[0, -HANG, 0]}>
+        <group
+          ref={body}
+          onClick={poke}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            phys.current.over = true;
+            document.body.style.cursor = "pointer";
+          }}
+          onPointerOut={() => {
+            phys.current.over = false;
+            document.body.style.cursor = "";
+          }}
+        >
+          {[geo.u, geo.i].map((g, i) => (
+            <mesh key={i} geometry={g} castShadow receiveShadow>
+              <meshPhysicalMaterial color="#0068f2" roughness={0.34} clearcoat={0.8} clearcoatRoughness={0.25} />
+            </mesh>
+          ))}
+          {/* Eyelet */}
+          <mesh position={[86 - CX, CY - 51.4, 9.6]}>
+            <circleGeometry args={[6, 40]} />
+            <meshBasicMaterial color="#06235f" />
           </mesh>
-          {/* Cheeks */}
-          {def.kind !== "sparkle" && def.kind !== "gem" &&
-            [-1, 1].map((side) => (
-              <mesh key={side} position={[side * eyeGap * 1.9, -eyeR * 1.2, -0.01]}>
-                <circleGeometry args={[eyeR * 0.55, 20]} />
-                <meshBasicMaterial color="#ff9ab3" transparent opacity={0.55} />
-              </mesh>
-            ))}
+          <mesh position={[86 - CX, CY - 51.4, 9.4]} receiveShadow>
+            <torusGeometry args={[6.6, 1.5, 16, 48]} />
+            <meshPhysicalMaterial color="#0a52cc" roughness={0.3} clearcoat={0.8} />
+          </mesh>
+          <mesh geometry={geo.heel} position={[0, 0, -2]} castShadow receiveShadow>
+            <meshPhysicalMaterial color="#0042b8" roughness={0.45} />
+          </mesh>
+          <mesh geometry={geo.cord} castShadow receiveShadow>
+            <meshStandardMaterial color="#ffffff" roughness={0.75} />
+          </mesh>
         </group>
       </group>
     </group>
   );
 }
 
-/** Deterministic pseudo-random in [0, 1) so renders stay pure. */
-const rand = (n: number) => {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-};
+/* --------------------------------- Cast --------------------------------- */
 
-const CONFETTI = Array.from({ length: 14 }, (_, i) => ({
-  pos: [(rand(i) - 0.5) * 9, (rand(i + 50) - 0.5) * 6, -2 - rand(i + 99) * 3] as [number, number, number],
-  color: ["#F24E1E", "#FF7262", "#A259FF", "#1ABCFE", "#0ACF83", "#FFC83D"][i % 6],
-  kind: i % 3,
-  s: 0.08 + rand(i + 7) * 0.14,
-}));
+type CastKind = "cursor" | "heart" | "star";
+const CAST: { kind: CastKind; d: string; size: number; front: string; side: string; tilt: number; eye: [number, number, number]; wide: [number, number]; narrow: [number, number] }[] = [
+  { kind: "cursor", d: "M8 4 92 40 56 54 42 92Z", size: 112, front: LIME, side: LIME_DEEP, tilt: 0.12, eye: [-6, 5, 7.5], wide: [0.13, 0.3], narrow: [0.14, 0.13] },
+  { kind: "heart", d: "M50 90C18 66 6 50 6 32 6 18 16 8 28 8 38 8 46 14 50 22 54 14 62 8 72 8 84 8 94 18 94 32 94 50 82 66 50 90Z", size: 104, front: "#ffffff", side: "#a9abb3", tilt: 0.24, eye: [0, 8, 9.5], wide: [0.87, 0.67], narrow: [0.89, 0.87] },
+  { kind: "star", d: "M50 0C55 36 64 45 100 50 64 55 55 64 50 100 45 64 36 55 0 50 36 45 45 36 50 0Z", size: 118, front: "#c9b2f7", side: "#8f74cc", tilt: -0.2, eye: [0, 1, 6.5], wide: [0.15, 0.76], narrow: [0.11, 0.84] },
+];
 
-function Confetti() {
-  const items = CONFETTI;
-  return (
-    <>
-      {items.map((c, i) => (
-        <Float key={i} speed={1 + (i % 4) * 0.4} rotationIntensity={2} floatIntensity={1.5}>
-          <mesh position={c.pos} scale={c.s}>
-            {c.kind === 0 ? <torusGeometry args={[1, 0.35, 12, 32]} /> : c.kind === 1 ? <icosahedronGeometry args={[1, 0]} /> : <boxGeometry args={[1.4, 1.4, 1.4]} />}
-            <meshStandardMaterial color={c.color} roughness={0.4} transparent opacity={0.85} />
-          </mesh>
-        </Float>
-      ))}
-    </>
-  );
-}
+function Mate({ def, index, reduced }: { def: (typeof CAST)[number]; index: number; reduced: boolean }) {
+  const group = useRef<THREE.Group>(null);
+  const eyes = useRef<THREE.Group>(null);
+  const pupils = useRef<THREE.Mesh[]>([]);
+  const st = useRef({ jump: -10, poke: false, blink: 2 + index * 1.3, hover: false });
+  const geo = useMemo(() => extrude(def.d, 50, 50, 22, 0), [def.d]);
 
-function Scene({ assembled, reduced, waveAt }: { assembled: boolean; reduced: boolean; waveAt: React.MutableRefObject<number> }) {
-  const root = useRef<THREE.Group>(null);
-  useFrame((state) => {
-    // Frame the crew tighter on landscape canvases; leave room on narrow ones.
-    const targetZ = state.size.width / state.size.height >= 1 ? 7.9 : 9.5;
-    state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, targetZ, 0.1);
-    if (!root.current || reduced) return;
-    root.current.rotation.y = THREE.MathUtils.lerp(root.current.rotation.y, state.pointer.x * 0.12, 0.05);
-    root.current.rotation.x = THREE.MathUtils.lerp(root.current.rotation.x, -state.pointer.y * 0.06, 0.05);
+  useFrame(({ viewport, size, pointer, clock }) => {
+    const g = group.current;
+    if (!g) return;
+    const t = clock.elapsedTime;
+    const unit = viewport.height / size.height;
+    const small = size.width < 900;
+    const [fx, fy] = small ? def.narrow : def.wide;
+    const s = (def.size * (small ? 0.5 : Math.min(1, size.width / 1350)) * unit) / 100;
+    const x = (fx - 0.5) * viewport.width;
+    let y = (0.5 - fy) * viewport.height;
+    if (st.current.poke) {
+      st.current.poke = false;
+      st.current.jump = t;
+    }
+    const j = clamp01((t - st.current.jump) / 0.8);
+    const inAt = reduced ? 1 : clamp01((t - 0.5 - index * 0.14) / 0.7);
+    if (!reduced) y += Math.sin(t * 1.25 + index * 2) * 9 * unit + Math.sin(Math.PI * j) * 90 * unit * Number(j < 1);
+    g.position.set(x, y, 0);
+    g.scale.setScalar(Math.max(1e-4, s * (inAt < 1 ? outBack(inAt) : 1) * (st.current.hover ? 1.08 : 1)));
+    if (!reduced) {
+      const lookX = pointer.x * viewport.width * 0.5 - x;
+      const lookY = pointer.y * viewport.height * 0.5 - y;
+      const len = Math.hypot(lookX, lookY) || 1;
+      const near = Math.min(1, len / (180 * unit));
+      g.rotation.y = THREE.MathUtils.lerp(g.rotation.y, (lookX / len) * 0.5 * near, 0.08);
+      g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, (-lookY / len) * 0.4 * near, 0.08);
+      g.rotation.z = def.tilt + Math.sin(t * 0.9 + index) * 0.07 + (j < 1 ? j * Math.PI * 2 : 0);
+      pupils.current.forEach((p) => p?.position.set((lookX / len) * def.eye[2] * 0.42 * near, (lookY / len) * def.eye[2] * 0.42 * near, 0.5));
+      if (t > st.current.blink + 0.13) st.current.blink = t + 2 + Math.random() * 4;
+      if (eyes.current) eyes.current.scale.y = t > st.current.blink ? 0.1 : 1;
+    } else g.rotation.set(0.1, 0.3, def.tilt);
   });
+
   return (
-    <>
-      <ambientLight intensity={0.55} />
-      <directionalLight position={[4, 6, 6]} intensity={1.6} />
-      <pointLight position={[-5, -2, 4]} intensity={30} color="#A259FF" />
-      <pointLight position={[5, -3, 3]} intensity={20} color="#1ABCFE" />
-      <Environment resolution={128}>
-        <Lightformer intensity={2.2} position={[0, 4, 4]} scale={[8, 2, 1]} />
-        <Lightformer intensity={1.2} color="#ffd6f6" position={[-5, 0, 2]} scale={[2, 6, 1]} />
-        <Lightformer intensity={1.2} color="#bfe9ff" position={[5, 0, 2]} scale={[2, 6, 1]} />
-      </Environment>
-      <group ref={root}>
-        {CREW.map((d, i) => (
-          <Character key={d.name} def={d} index={i} assembled={assembled} reduced={reduced} waveAt={waveAt} />
+    <group
+      ref={group}
+      onClick={(e) => {
+        e.stopPropagation();
+        st.current.poke = true;
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        st.current.hover = true;
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        st.current.hover = false;
+        document.body.style.cursor = "";
+      }}
+    >
+      <mesh geometry={geo}>
+        <meshBasicMaterial attach="material-0" color={def.front} toneMapped={false} />
+        <meshBasicMaterial attach="material-1" color={def.side} toneMapped={false} />
+        <Edges threshold={28} color={INK} lineWidth={1.6} />
+      </mesh>
+      <group ref={eyes} position={[def.eye[0], def.eye[1], 11.4]}>
+        {[-1, 1].map((sd, i) => (
+          <group key={sd} position={[sd * def.eye[2] * 1.08, 0, 0]}>
+            <mesh>
+              <circleGeometry args={[def.eye[2] * 1.14, 32]} />
+              <meshBasicMaterial color={INK} toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 0, 0.25]}>
+              <circleGeometry args={[def.eye[2], 32]} />
+              <meshBasicMaterial color="#ffffff" toneMapped={false} />
+            </mesh>
+            <mesh
+              ref={(n) => {
+                if (n) pupils.current[i] = n;
+              }}
+              position={[0, 0, 0.5]}
+            >
+              <circleGeometry args={[def.eye[2] * 0.5, 24]} />
+              <meshBasicMaterial color={INK} toneMapped={false} />
+            </mesh>
+          </group>
         ))}
       </group>
-      {!reduced && <Confetti />}
-      <ContactShadows position={[0, -2.35, 0]} opacity={0.55} scale={12} blur={2.6} far={4} resolution={512} color="#000000" />
+    </group>
+  );
+}
+
+/** A switch the size of a sofa cushion. Flip it. */
+function Switch({ reduced }: { reduced: boolean }) {
+  const [on, setOn] = useState(true);
+  const group = useRef<THREE.Group>(null);
+  const knob = useRef<THREE.Mesh>(null);
+  const geo = useMemo(
+    () => ({
+      track: extrude("M30 0H90A30 30 0 0 1 90 60H30A30 30 0 0 1 30 0Z", 60, 30, 20, 0),
+      knob: extrude("M22 0A22 22 0 1 1 22 44A22 22 0 1 1 22 0Z", 22, 22, 14, 0),
+    }),
+    [],
+  );
+  useFrame(({ viewport, size, pointer, clock }, dt) => {
+    const g = group.current;
+    if (!g || !knob.current) return;
+    const unit = viewport.height / size.height;
+    const small = size.width < 900;
+    const t = clock.elapsedTime;
+    const s = (small ? 0.52 : 1.02 * Math.min(1, size.width / 1350)) * unit;
+    const inAt = reduced ? 1 : clamp01((t - 0.9) / 0.7);
+    g.scale.setScalar(Math.max(1e-4, s * outBack(inAt)));
+    g.position.set(((small ? 0.86 : 0.86) - 0.5) * viewport.width, (0.5 - (small ? 0.15 : 0.27)) * viewport.height + (reduced ? 0 : Math.sin(t * 1.1 + 4) * 9 * unit), 0);
+    g.rotation.set(-0.25 - (reduced ? 0 : pointer.y * 0.2), -0.45 + (reduced ? 0 : pointer.x * 0.25), 0.22);
+    knob.current.position.x = THREE.MathUtils.damp(knob.current.position.x, on ? 30 : -30, 14, dt);
+  });
+  return (
+    <group
+      ref={group}
+      onClick={(e) => {
+        e.stopPropagation();
+        setOn((o) => !o);
+      }}
+      onPointerOver={() => (document.body.style.cursor = "pointer")}
+      onPointerOut={() => (document.body.style.cursor = "")}
+    >
+      <mesh geometry={geo.track}>
+        <meshBasicMaterial attach="material-0" color={on ? LIME : "#dcdcd7"} toneMapped={false} />
+        <meshBasicMaterial attach="material-1" color={on ? LIME_DEEP : "#8d8e94"} toneMapped={false} />
+        <Edges threshold={28} color={INK} lineWidth={1.6} />
+      </mesh>
+      <mesh ref={knob} geometry={geo.knob} position={[30, 0, 17]}>
+        <meshBasicMaterial attach="material-0" color={INK} toneMapped={false} />
+        <meshBasicMaterial attach="material-1" color="#3a3c44" toneMapped={false} />
+        <Edges threshold={28} color={INK} lineWidth={1.6} />
+      </mesh>
+    </group>
+  );
+}
+
+function Scene({ reduced }: { reduced: boolean }) {
+  const { list, burst } = useSparks();
+  const { viewport } = useThree();
+  return (
+    <>
+      <ambientLight intensity={0.75} />
+      <directionalLight
+        position={[-2.5, 6, 9]}
+        intensity={1.7}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-5}
+        shadow-camera-right={5}
+        shadow-camera-top={5}
+        shadow-camera-bottom={-5}
+        shadow-radius={14}
+        shadow-blurSamples={18}
+        shadow-bias={-0.0006}
+      />
+      <Environment resolution={128}>
+        <Lightformer intensity={2.6} position={[0, 5, 4]} scale={[9, 2, 1]} />
+        <Lightformer intensity={1.1} color="#d5e6ff" position={[-5, 0, 3]} scale={[2, 6, 1]} />
+        <Lightformer intensity={0.8} color="#d5e6ff" position={[5, 0, 3]} scale={[2, 6, 1]} />
+      </Environment>
+      <mesh position={[0, 0, -0.75]} receiveShadow>
+        <planeGeometry args={[viewport.width * 1.4, viewport.height * 1.4]} />
+        <shadowMaterial color="#0a3f9e" opacity={0.2} />
+      </mesh>
+      <Tag reduced={reduced} onSpark={burst} />
+      {CAST.map((d, i) => (
+        <Mate key={d.kind} def={d} index={i} reduced={reduced} />
+      ))}
+      <Switch reduced={reduced} />
+      <Sparks list={list} />
     </>
   );
 }
 
-const Hero3D = forwardRef<CrewHandle, { className?: string; onAssembledChange?: (a: boolean) => void }>(function Hero3D({ className, onAssembledChange }, ref) {
+export default function Hero3D({ className }: { className?: string }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
-  const [assembled, setAssembled] = useState(true);
-  const [ready, setReady] = useState(false);
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
-  const waveAt = useRef(-100);
-  const clockRef = useRef<THREE.Clock | null>(null);
-
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
     if (wrap.current) io.observe(wrap.current);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      document.body.style.cursor = "";
+    };
   }, []);
-
-  // Periodic wave
-  useEffect(() => {
-    if (reduced) return;
-    const id = setInterval(() => {
-      if (clockRef.current) waveAt.current = clockRef.current.elapsedTime;
-    }, 7000);
-    return () => clearInterval(id);
-  }, [reduced]);
-
-  useImperativeHandle(ref, () => ({
-    wave: () => {
-      if (clockRef.current) waveAt.current = clockRef.current.elapsedTime;
-    },
-    toggle: () =>
-      setAssembled((a) => {
-        onAssembledChange?.(!a);
-        return !a;
-      }),
-  }));
-
   return (
     <div ref={wrap} className={className}>
-      <div className={`pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`} aria-hidden>
-        <div className="animate-pulse">
-          <LogoMark size={200} animated={false} />
-        </div>
-      </div>
       <Canvas
-        dpr={[1, 1.75]}
-        camera={{ position: [0, 0, 9.5], fov: 38 }}
+        shadows="variance"
+        flat
+        dpr={[1, 2]}
+        camera={{ position: [0, 0, 11], fov: 34 }}
         frameloop={visible ? "always" : "never"}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        onCreated={(state) => {
-          const { clock } = state;
-          setReady(true);
-          clockRef.current = clock;
-          setTimeout(() => {
-            waveAt.current = clock.elapsedTime;
-          }, 2200);
-        }}
-        aria-label="Six playful 3D characters shaped like the Figma Assets logo pieces"
+        style={{ touchAction: "pan-y" }}
         role="img"
+        aria-label="The UI Shop tag swinging on its cord, with a cursor, a heart, a star and a switch floating around it"
       >
-        <Scene assembled={assembled} reduced={reduced} waveAt={waveAt} />
+        <Scene reduced={reduced} />
       </Canvas>
     </div>
   );
-});
-
-export default Hero3D;
+}

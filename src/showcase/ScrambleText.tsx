@@ -16,7 +16,7 @@ export type ScrambleTextProps = {
 export default function ScrambleText({
   text = "DECRYPTING ASSETS",
   fontSize = 48,
-  color = "#0acf83",
+  color = "#d7ff81",
   scrambleColor = "#3d6b57",
   speed = 40,
   characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*",

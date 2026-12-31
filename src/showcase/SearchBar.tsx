@@ -17,7 +17,7 @@ export default function SearchBar({
   suggestions = "Aurora background\nBlur text\nMagnetic button\nGlass card",
   width = 280,
   expandedWidth = 420,
-  accent = "#a259ff",
+  accent = "#2f6bff",
   background = "#111118",
   radius = 14,
   showShortcut = true,

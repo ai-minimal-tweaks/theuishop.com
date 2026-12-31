@@ -20,7 +20,7 @@ export default function SpotlightCard({
   height = 220,
   background = "#0e0e14",
   borderColor = "#26262f",
-  spotlightColor = "#a259ff",
+  spotlightColor = "#2f6bff",
   spotlightSize = 260,
   radius = 20,
 }: SpotlightCardProps) {

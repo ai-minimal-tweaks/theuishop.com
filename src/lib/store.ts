@@ -18,14 +18,16 @@ export type State = {
   profile: Profile;
 };
 
-const KEY = "figmassets:v1";
+const KEY = "theuishop:v1";
+/** Key used before the rename. Read once so nobody loses their saved components. */
+const LEGACY_KEY = "figmassets:v1";
 
 const EMPTY: State = {
   saved: [],
   recent: [],
   userComponents: [],
   configs: {},
-  profile: { name: "Guest Designer", handle: "guest", hue: 270 },
+  profile: { name: "Guest Shopper", handle: "guest", hue: 215 },
 };
 
 let state: State = EMPTY;
@@ -36,7 +38,7 @@ function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(KEY) ?? window.localStorage.getItem(LEGACY_KEY);
     if (!raw) {
       state = EMPTY;
       return;

@@ -1,7 +1,7 @@
 /**
  * Universal Component Schema (UCS) — version 1.0
  *
- * Every component on Figma Assets, regardless of where it came from
+ * Every component on The UI Shop, regardless of where it came from
  * (registered React implementation, declarative JSON, or sandboxed import),
  * is described by a `ComponentDefinition`. The schema is the contract used by
  * the playground, the control engine, the exporters and the importers.
@@ -26,11 +26,12 @@ export const CATEGORIES = [
 export const CategoryId = z.enum(["text", "backgrounds", "cards", "navigation", "buttons", "layouts", "forms", "3d"]);
 export type CategoryId = z.infer<typeof CategoryId>;
 
-export const SourcePlatform = z.enum(["figmassets", "claude-code", "figma-make", "react", "html", "json", "custom"]);
+/** "figmassets" was this site's id before the rename; files exported back then must keep importing. */
+export const SourcePlatform = z.preprocess((v) => (v === "figmassets" ? "theuishop" : v), z.enum(["theuishop", "claude-code", "figma-make", "react", "html", "json", "custom"]));
 export type SourcePlatform = z.infer<typeof SourcePlatform>;
 
 export const SOURCE_LABELS: Record<SourcePlatform, string> = {
-  figmassets: "Figma Assets",
+  theuishop: "The UI Shop",
   "claude-code": "Claude Code",
   "figma-make": "Figma Make",
   react: "React",

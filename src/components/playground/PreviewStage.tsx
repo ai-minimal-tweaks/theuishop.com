@@ -91,7 +91,7 @@ export function PreviewStage({ def, values, onSandboxError }: { def: ComponentDe
                 setVp(v.id);
                 setSize(null);
               }}
-              className={cn("flex h-7 items-center gap-1.5 rounded-md px-2 text-xs transition", vp === v.id ? "bg-white/[.09] text-fg" : "text-muted hover:text-fg")}
+              className={cn("flex h-7 items-center gap-1.5 rounded-md px-2 text-xs transition", vp === v.id ? "bg-fg text-bg" : "text-muted hover:text-fg")}
             >
               <v.icon size={13} />
               <span className="hidden xl:inline">{v.label}</span>
@@ -109,11 +109,11 @@ export function PreviewStage({ def, values, onSandboxError }: { def: ComponentDe
                 title={b.label}
                 aria-label={`Background: ${b.label}`}
                 onClick={() => setBg(b.id)}
-                className={cn("h-5 w-5 rounded-full border transition", bg === b.id ? "border-white ring-2 ring-accent/40" : "border-white/20 hover:border-white/50", b.id === "checker" && "bg-checker", b.id === "grid" && "bg-grid")}
+                className={cn("h-6 w-6 rounded-full border-2 transition", bg === b.id ? "border-white ring-2 ring-ink" : "border-line-strong hover:border-ink", b.id === "checker" && "bg-checker", b.id === "grid" && "bg-grid")}
                 style={b.id === "default" ? { background: def.preview.background } : b.css && !["checker", "grid"].includes(b.css) ? { background: b.css } : undefined}
               />
             ))}
-            <label title="Custom colour" className={cn("relative h-5 w-5 cursor-pointer overflow-hidden rounded-full border", bg === "custom" ? "border-white ring-2 ring-accent/40" : "border-white/20")} style={{ background: "conic-gradient(#f24e1e,#ffc83d,#0acf83,#1abcfe,#a259ff,#f24e1e)" }}>
+            <label title="Custom colour" className={cn("relative h-6 w-6 cursor-pointer overflow-hidden rounded-full border-2", bg === "custom" ? "border-white ring-2 ring-ink" : "border-line-strong")} style={{ background: "conic-gradient(#ff6b6b,#ffd166,#d7ff81,#7ea9de,#c9b2f7,#ff6b6b)" }}>
               <input
                 type="color"
                 aria-label="Custom background colour"
@@ -127,19 +127,19 @@ export function PreviewStage({ def, values, onSandboxError }: { def: ComponentDe
             </label>
           </div>
           <span className="mx-1 h-4 w-px bg-line" />
-          <button title="Replay animation" aria-label="Replay animation" onClick={() => setReplay((r) => r + 1)} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-white/5 hover:text-fg">
+          <button title="Replay animation" aria-label="Replay animation" onClick={() => setReplay((r) => r + 1)} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-fg/5 hover:text-fg">
             <RefreshCw size={14} />
           </button>
-          <button title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen preview"} onClick={toggleFullscreen} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-white/5 hover:text-fg">
+          <button title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen preview"} onClick={toggleFullscreen} className="grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-fg/5 hover:text-fg">
             {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
           </button>
         </div>
       </div>
-      <div className="relative min-h-0 flex-1 overflow-auto bg-dots p-3 md:p-5">
+      <div className="relative min-h-0 flex-1 overflow-auto bg-mist p-3 md:p-5">
         <div className="flex h-full min-h-[360px] items-start justify-center">
           <div
             ref={frameRef}
-            className={cn("relative max-w-full overflow-hidden rounded-xl border border-line shadow-[0_30px_80px_-30px_rgba(0,0,0,.8)]", bgCss === "checker" && "bg-checker", bgCss === "grid" && "bg-grid")}
+            className={cn("relative max-w-full overflow-hidden rounded-2xl border border-line-strong shadow-[0_24px_50px_-30px_rgba(22,23,27,.55)]", bgCss === "checker" && "bg-checker", bgCss === "grid" && "bg-grid")}
             style={{ ...frameStyle, background, minHeight: 280 }}
           >
             <ComponentRenderer key={replay} def={def} values={values} onSandboxError={onSandboxError} />
@@ -150,7 +150,7 @@ export function PreviewStage({ def, values, onSandboxError }: { def: ComponentDe
               onPointerDown={startResize}
               onDoubleClick={() => setSize(null)}
               className="absolute bottom-0 right-0 z-10 h-5 w-5 cursor-nwse-resize"
-              style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.25) 50%, rgba(255,255,255,.25) 60%, transparent 60%, transparent 70%, rgba(255,255,255,.25) 70%, rgba(255,255,255,.25) 80%, transparent 80%)" }}
+              style={{ background: "linear-gradient(135deg, transparent 50%, rgba(128,128,136,.7) 50%, rgba(128,128,136,.7) 60%, transparent 60%, transparent 70%, rgba(128,128,136,.7) 70%, rgba(128,128,136,.7) 80%, transparent 80%)" }}
             />
           </div>
         </div>

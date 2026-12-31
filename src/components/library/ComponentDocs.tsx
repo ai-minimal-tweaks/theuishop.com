@@ -8,7 +8,7 @@ import { availableFormats, FORMAT_LABEL } from "@/lib/export";
 import { useExport } from "../playground/ExportPanel";
 import { ComponentRenderer, isFill } from "./ComponentRenderer";
 import { CodeBlock } from "../ui/Code";
-import { Badge, Button } from "../ui";
+import { SaveButton } from "./ComponentCard";
 import { ComponentNotFound } from "../playground/PlaygroundLoader";
 import { GridSkeleton } from "./Skeletons";
 
@@ -44,9 +44,9 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
 
   return (
     <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-4 py-10 md:px-6 lg:grid-cols-[180px_1fr]">
-      <title>{`${def.name} documentation · Figma Assets`}</title>
-      <nav className="hidden lg:sticky lg:top-20 lg:block lg:self-start" aria-label="On this page">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[.14em] text-subtle">On this page</p>
+      <title>{`${def.name} documentation · The UI Shop`}</title>
+      <nav className="hidden lg:sticky lg:top-24 lg:block lg:self-start" aria-label="On this page">
+        <p className="mb-3 text-[15px] font-bold text-fg">On this page</p>
         <ul className="space-y-1.5 border-l border-line">
           {SECTIONS.map(([id, label]) => (
             <li key={id}>
@@ -59,24 +59,20 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
       </nav>
       <article className="min-w-0 space-y-14">
         <section id="overview" className="scroll-mt-24">
-          <p className="text-xs text-subtle">
+          <p className="text-[14px] text-muted">
             <Link href="/docs" className="hover:text-fg">Docs</Link> / <Link href={`/components?category=${def.category}`} className="hover:text-fg">{categoryLabel(def.category)}</Link>
           </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight">{def.name}</h1>
+          <h1 className="display mt-3 text-5xl md:text-7xl">{def.name}</h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted">{def.description}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Badge>v{def.version}</Badge>
-            <Badge>{SOURCE_LABELS[def.source.platform]}</Badge>
-            <Badge>{def.render.kind === "registered" ? "Code-backed" : def.render.kind === "declarative" ? "Declarative" : "Sandboxed"}</Badge>
-            {def.tags.map((t) => (
-              <span key={t} className="text-xs text-subtle">#{t}</span>
-            ))}
-          </div>
-          <Link href={`/components/${def.id}`} className="mt-6 inline-block">
-            <Button variant="primary">
+          <p className="mt-3 text-[15px] text-muted">
+            Version {def.version}, {def.render.kind === "registered" ? "code-backed" : def.render.kind === "declarative" ? "declarative" : "sandboxed"}, from {SOURCE_LABELS[def.source.platform]}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link href={`/components/${def.id}`} className="slab px-6 py-3 text-[16px]">
               Open playground
-            </Button>
-          </Link>
+            </Link>
+            <SaveButton id={def.id} full className="h-12 px-6" />
+          </div>
         </section>
 
         <section id="preview" className="scroll-mt-24">
@@ -91,7 +87,7 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
           <H2>Configurable properties</H2>
           <div className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-line bg-white/[.02] text-xs text-subtle">
+              <thead className="border-b border-line bg-fg/[.02] text-xs text-subtle">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Prop</th>
                   <th className="px-4 py-2.5 font-medium">Control</th>
@@ -159,14 +155,7 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
 
         <section id="exports" className="scroll-mt-24">
           <H2>Supported export formats</H2>
-          <div className="flex flex-wrap gap-2">
-            {(["json", "react", "html", "tailwind", "zip"] as const).map((f) => (
-              <span key={f} className={`rounded-lg border px-3 py-1.5 text-sm ${formats.includes(f) ? "border-success/30 bg-success/10 text-success" : "border-line text-subtle line-through"}`}>
-                {FORMAT_LABEL[f]}
-              </span>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-subtle">Formats are only listed when a working exporter exists for this component.</p>
+          <p className="text-[15px] leading-7 text-muted">{formats.map((f) => FORMAT_LABEL[f]).join(", ")}. A format is only listed when a working exporter exists for this component.</p>
         </section>
       </article>
     </div>
@@ -174,7 +163,7 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
 }
 
 function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-4 text-xl font-semibold tracking-tight">{children}</h2>;
+  return <h2 className="mb-4 text-2xl font-bold tracking-[-0.035em]">{children}</h2>;
 }
 
 function Unavailable({ what }: { what: string }) {

@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { PackageX } from "lucide-react";
 import { useComponent } from "@/lib/registry";
 import { useHydrated } from "@/lib/store";
 import { Playground } from "./Playground";
@@ -20,7 +19,6 @@ export function ComponentNotFound({ slug }: { slug: string }) {
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-24">
       <EmptyState
-        icon={<PackageX size={20} />}
         title="Component not found"
         description={`We couldn't find “${slug}”. It may have been deleted from your local library, or the link is wrong.`}
         action={

@@ -5,7 +5,7 @@ import { Footer } from "@/components/shell/Footer";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
 import { CATEGORIES, SCHEMA_VERSION } from "@/lib/schema";
 
-export const metadata: Metadata = { title: "Documentation", description: "How to use Figma Assets components, the component schema, exports and the sandbox." };
+export const metadata: Metadata = { title: "Documentation", description: "How to use components from The UI Shop, the component schema, exports and the sandbox." };
 
 const TOC = [
   ["getting-started", "Getting started"],
@@ -43,7 +43,7 @@ export default function Page() {
 }`;
 
 const HTML_EMBED = `<!-- Paste the exported <style> and markup where you want the component -->
-<section class="fa-stage">
+<section class="shop-stage">
   <!-- exported markup goes here -->
 </section>
 
@@ -64,7 +64,7 @@ const JSON_RESTORE = `{
   "id": "glass-card",
   "props": {
     "blur": { "type": "slider", "min": 0, "max": 40, "default": 16, "value": 24 },
-    "tint": { "type": "color", "default": "#ffffff", "value": "#a259ff" }
+    "tint": { "type": "color", "default": "#ffffff", "value": "#2f6bff" }
   }
 }`;
 
@@ -104,7 +104,7 @@ const SCHEMA_EXAMPLE = `{
 const CONTROL_EXAMPLES = `{
   "speed":    { "type": "slider", "min": 0, "max": 10, "step": 0.1, "unit": "s", "default": 2 },
   "count":    { "type": "number", "min": 1, "max": 99, "default": 8 },
-  "accent":   { "type": "color", "default": "#a259ff" },
+  "accent":   { "type": "color", "default": "#2f6bff" },
   "loop":     { "type": "toggle", "default": true },
   "easing":   { "type": "select", "options": [{ "label": "Smooth", "value": "smooth" }, { "label": "Spring", "value": "spring" }], "default": "smooth" },
   "align":    { "type": "segmented", "options": [{ "label": "Left", "value": "start" }, { "label": "Center", "value": "center" }], "default": "center" },
@@ -125,11 +125,11 @@ const DECLARATIVE_EXAMPLE = `{
   ]
 }`;
 
-const CLAUDE_PROMPT = `Create a React component for Figma Assets (figmassets.com).
+const CLAUDE_PROMPT = `Create a React component for The UI Shop (theuishop.com).
 Requirements:
 - One file, default export, TypeScript.
 - Every configurable value is a prop with a literal default in the
-  destructured signature, for example ({ color = "#a259ff", speed = 1.2 }).
+  destructured signature, for example ({ color = "#2f6bff", speed = 1.2 }).
 - Use string literal unions for options, for example size?: "sm" | "md" | "lg".
 - Only import from "react", "motion/react" or "lucide-react".
 - No network calls and no localStorage.`;
@@ -149,13 +149,13 @@ ADMIN_USERNAME=your-admin-name
 ADMIN_PASSWORD=a-long-random-password`;
 
 function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-4 text-2xl font-semibold tracking-tight text-fg">{children}</h2>;
+  return <h2 className="mb-4 text-3xl font-bold tracking-[-0.04em] text-fg">{children}</h2>;
 }
 
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <p className="mb-2 mt-6 text-[15px] text-fg">
-      <span className="mr-2 font-mono text-subtle">{n}.</span>
+      <span className="mr-2 font-bold text-accent">{n}.</span>
       {children}
     </p>
   );
@@ -166,7 +166,7 @@ export default function DocsPage() {
     <>
       <div className="mx-auto grid w-full max-w-[1200px] gap-12 px-4 py-12 md:px-6 lg:grid-cols-[220px_1fr]">
         <nav className="hidden lg:sticky lg:top-20 lg:block lg:self-start" aria-label="Documentation">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[.14em] text-subtle">On this page</p>
+          <p className="mb-3 text-[15px] font-bold text-fg">On this page</p>
           <ul className="space-y-1.5 border-l border-line">
             {TOC.map(([id, label]) => (
               <li key={id}>
@@ -178,16 +178,16 @@ export default function DocsPage() {
           </ul>
         </nav>
 
-        <article className="min-w-0 space-y-16 text-[15px] leading-7 text-muted [&_code]:font-mono [&_p>code]:rounded [&_p>code]:bg-white/[.08] [&_p>code]:px-1 [&_p>code]:py-px [&_p>code]:text-[13px] [&_p>code]:text-fg [&_li>code]:rounded [&_li>code]:bg-white/[.08] [&_li>code]:px-1 [&_li>code]:text-[13px] [&_li>code]:text-fg [&_section]:scroll-mt-24">
+        <article className="min-w-0 space-y-16 text-[16px] leading-7 text-muted [&_code]:font-mono [&_p>code]:rounded [&_p>code]:bg-fg/[.08] [&_p>code]:px-1 [&_p>code]:py-px [&_p>code]:text-[13px] [&_p>code]:text-fg [&_li>code]:rounded [&_li>code]:bg-fg/[.08] [&_li>code]:px-1 [&_li>code]:text-[13px] [&_li>code]:text-fg [&_section]:scroll-mt-24">
           <section id="getting-started">
-            <h1 className="text-4xl font-semibold tracking-tight text-fg md:text-5xl">Documentation</h1>
+            <h1 className="display text-6xl text-fg md:text-[84px]">The manual</h1>
             <p className="mt-4 max-w-2xl">
-              Every component on Figma Assets has a live preview, controls generated from its schema, and exports that you can paste straight into a project. Pick a component, adjust
-              it until it fits, then copy the format you need from the export panel on the right of the playground.
+              Everything on the shelves works the same way. You get a running preview, a set of dials, and code you can paste straight into a project. Pick a component, adjust
+              it until it fits, then copy the format you need from the Take it home panel on the right.
             </p>
             <Step n={1}>Find a component on the <Link href="/components" className="text-fg underline underline-offset-4">components page</Link> and open its playground.</Step>
             <Step n={2}>Change the controls on the left. The preview updates as you type and your settings are remembered.</Step>
-            <Step n={3}>Choose React, HTML/CSS, Tailwind or JSON in the export panel and copy the code, or download everything as a ZIP.</Step>
+            <Step n={3}>Choose React, HTML/CSS, Tailwind or JSON and copy the code, or download everything as a ZIP. To take several at once, add them to your bag and download them together.</Step>
             <p className="mt-6">If you are starting from scratch, this creates a Next.js project ready for any export:</p>
             <div className="mt-3">
               <CodeBlock code={NEXT_SETUP} lang="bash" filename="Terminal" />
@@ -348,7 +348,7 @@ export default function DocsPage() {
             <H2>Component index</H2>
             <div className="grid gap-2 sm:grid-cols-2">
               {BUILTIN_COMPONENTS.map((c) => (
-                <Link key={c.id} href={`/components/${c.id}/docs`} className="flex items-center justify-between rounded-lg border border-line-strong bg-panel px-3 py-2.5 text-sm transition-colors hover:border-white/40">
+                <Link key={c.id} href={`/components/${c.id}/docs`} className="flex items-center justify-between rounded-lg border border-line-strong bg-panel px-3 py-2.5 text-sm transition-colors hover:border-ink hover:bg-lime">
                   <span className="text-fg">{c.name}</span>
                   <span className="text-xs text-subtle">{CATEGORIES.find((x) => x.id === c.category)?.label}</span>
                 </Link>

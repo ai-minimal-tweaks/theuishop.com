@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, CornerDownLeft, FileText, Layers, Search } from "lucide-react";
 import { useComponents } from "@/lib/registry";
 import { categoryLabel } from "@/lib/schema";
-import { NAV, OPEN_COMMAND_EVENT as EVENT } from "./nav";
+import { PAGES, OPEN_COMMAND_EVENT as EVENT } from "./nav";
 import { Kbd } from "../ui";
 
 
@@ -52,7 +52,7 @@ export function CommandPalette() {
       .filter((c) => !s || [c.name, c.description, c.category, c.subcategory ?? "", ...c.tags].join(" ").toLowerCase().includes(s))
       .slice(0, 8)
       .map((c) => ({ kind: "component" as const, label: c.name, sub: categoryLabel(c.category), href: `/components/${c.id}` }));
-    const pages = NAV.filter((n) => !s || n.label.toLowerCase().includes(s)).map((n) => ({ kind: "page" as const, label: n.label, sub: "Page", href: n.href }));
+    const pages = PAGES.filter((n) => !s || n.label.toLowerCase().includes(s)).map((n) => ({ kind: "page" as const, label: n.label, sub: "Page", href: n.href }));
     return [...comps, ...pages];
   }, [q, all]);
 
@@ -64,7 +64,7 @@ export function CommandPalette() {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="fixed inset-0 z-[90] flex items-start justify-center bg-black/60 p-4 pt-[14vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="fixed inset-0 z-[90] flex items-start justify-center bg-ink/55 p-4 pt-[14vh] backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
           <motion.div
             role="dialog"
             aria-label="Search"
@@ -72,7 +72,7 @@ export function CommandPalette() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.15 }}
-            className="w-full max-w-xl overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-[0_40px_120px_-20px_rgba(0,0,0,.8)]"
+            className="w-full max-w-xl overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-[0_40px_90px_-30px_rgba(22,23,27,.6)]"
           >
             <div className="flex items-center gap-3 border-b border-line px-4">
               <Search size={17} className="text-subtle" />
@@ -96,20 +96,20 @@ export function CommandPalette() {
                   }
                   if (e.key === "Enter" && results[active]) go(results[active].href);
                 }}
-                placeholder="Search components, pages…"
+                placeholder="What are you shopping for?"
                 aria-label="Search components and pages"
                 className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-subtle"
               />
               <Kbd>ESC</Kbd>
             </div>
             <ul className="max-h-[50vh] overflow-y-auto p-2" role="listbox">
-              {results.length === 0 && <li className="px-3 py-10 text-center text-sm text-muted">No results for “{q}”</li>}
+              {results.length === 0 && <li className="px-3 py-10 text-center text-sm text-muted">Nothing on the shelves for “{q}”. Try a simpler word.</li>}
               {results.map((r, i) => (
                 <li key={r.href} role="option" aria-selected={i === active}>
                   <button
                     onMouseEnter={() => setActive(i)}
                     onClick={() => go(r.href)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${i === active ? "bg-white/[.07] text-fg" : "text-muted"}`}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm ${i === active ? "bg-fg/[.07] text-fg" : "text-muted"}`}
                   >
                     {r.kind === "component" ? <Layers size={15} /> : <FileText size={15} />}
                     <span className="flex-1 truncate">{r.label}</span>

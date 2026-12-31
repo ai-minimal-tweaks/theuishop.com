@@ -30,7 +30,7 @@ export function Slider({ value, min, max, step = 1, onChange, unit, label }: { v
       <input
         type="range"
         aria-label={label}
-        className="fa-range min-w-0 flex-1"
+        className="shop-range min-w-0 flex-1"
         min={min}
         max={max}
         step={step}
@@ -78,9 +78,9 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-accent" : "bg-white/15")}
+      className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-lime ring-[1.5px] ring-ink" : "bg-fg/25")}
     >
-      <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", checked ? "left-[18px]" : "left-0.5")} />
+      <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow ring-1 ring-ink/40 transition-all", checked ? "left-[18px]" : "left-0.5")} />
     </button>
   );
 }
@@ -211,11 +211,10 @@ export function ControlField({
   return (
     <div className={cn("group/field", inline && "flex items-center justify-between gap-3")}>
       <div className={cn("flex items-center gap-1.5", !inline && "mb-1.5")}>
-        <span className="text-xs font-medium text-muted" title={control.description}>
+        <span className={cn("text-xs font-semibold", modified ? "text-accent" : "text-muted")} title={control.description}>
           {label}
         </span>
-        {modified && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-label="modified" />}
-        {modified && (
+                {modified && (
           <button onClick={onReset} aria-label={`Reset ${label}`} className="ml-auto text-subtle opacity-0 transition hover:text-fg group-hover/field:opacity-100 focus:opacity-100">
             <RotateCcw size={11} />
           </button>

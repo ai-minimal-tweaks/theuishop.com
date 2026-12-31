@@ -16,7 +16,7 @@ export type ParticlesProps = {
 export default function Particles({
   count = 90,
   color = "#ffffff",
-  linkColor = "#a259ff",
+  linkColor = "#2f6bff",
   background = "#06060a",
   speed = 0.6,
   size = 2,

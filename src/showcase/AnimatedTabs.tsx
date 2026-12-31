@@ -15,7 +15,7 @@ export type AnimatedTabsProps = {
 export default function AnimatedTabs({
   tabs = "Overview\nComponents\nPlayground\nExport",
   variant = "pill",
-  accent = "#a259ff",
+  accent = "#2f6bff",
   textColor = "#ededf0",
   background = "#121219",
   radius = 999,

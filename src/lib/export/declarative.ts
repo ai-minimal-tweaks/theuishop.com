@@ -158,7 +158,7 @@ export function declarativeToHtml(def: ComponentDefinition, values: PropValues):
     const style = styleToCss(resolveStyle(node.style, values));
     let cls = "";
     if (node.hoverStyle) {
-      cls = `fa-h${counter++}`;
+      cls = `shop-h${counter++}`;
       const hs = resolveStyle(node.hoverStyle, values);
       rules.push(`.${cls}:hover{${Object.entries(hs).map(([k, v]) => `${kebab(k)}:${v} !important`).join(";")}}`);
     }

@@ -35,7 +35,14 @@ const THUMB: Record<string, { zoom?: number; values?: PropValues }> = {
   "cheering-crowd": { zoom: 1.6 },
   "wardrobe-rail": { zoom: 1.35 },
   "glass-carousel": { zoom: 1.4 },
+  "horizon-glyphs": { zoom: 1.6 },
+  "party-neon": { zoom: 1.6 },
+  "liquid-showcase": { zoom: 1.5 },
+  "corner-shop": { zoom: 1.5 },
 };
+
+/** Pictures shown for the heaviest scenes until someone points at them. */
+const POSTERS: Record<string, string> = { "corner-shop": "/posters/corner-shop.webp" };
 
 /** Previews start one after another, so a row of WebGL pieces never lands in a single frame. */
 const START_GAP = 110;
@@ -65,6 +72,7 @@ export function LiveThumbnail({
   const [replay, setReplay] = useState(0);
   const hovered = active ?? ownHover;
   const fill = isFill(def);
+  const poster = POSTERS[def.id];
   const touch = useMediaQuery("(hover: none)", false);
   const thumb = THUMB[def.id];
   const stageW = def.preview.width / (thumb?.zoom ?? 1);
@@ -111,7 +119,7 @@ export function LiveThumbnail({
     };
   }, [stageW, stageH, fill]);
 
-  const live = visible && (!heavy || hovered || touch);
+  const live = visible && (!heavy || hovered || (touch && !poster));
   return (
     <div
       ref={ref}
@@ -120,6 +128,11 @@ export function LiveThumbnail({
       className={cn("relative overflow-hidden", className)}
       style={{ background: def.preview.background }}
     >
+      {poster && (
+        // Stays up while the scene builds, then clears out of the way.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={poster} alt="" loading="lazy" className={cn("pointer-events-none absolute inset-0 z-10 h-full w-full object-cover transition-opacity duration-500", live ? "opacity-0 delay-[1400ms]" : "opacity-100")} />
+      )}
       {live ? (
         <div
           className={cn("absolute left-1/2 top-1/2", !hovered && "pointer-events-none")}
@@ -131,7 +144,7 @@ export function LiveThumbnail({
         </div>
       ) : (
         <div className="absolute inset-0 grid place-items-center">
-          {heavy ? (
+          {poster ? null : heavy ? (
             <div className="on-ink flex flex-col items-center gap-2.5">
               <div className="h-16 w-16 rounded-full bg-lilac" />
               <span className="text-xs text-muted">Hover to wake it up</span>

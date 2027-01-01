@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type JSZipType from "jszip";
-import { SHOWCASE_SOURCES } from "@/showcase/sources.generated";
+import { SHOWCASE_MODULES, SHOWCASE_SOURCES } from "@/showcase/sources.generated";
 import { SCHEMA_VERSION, type ComponentDefinition, type ExportFormat, type PropValues, withValues } from "../schema";
 import { declarativeToHtml, declarativeToReact, declarativeToTailwind } from "./declarative";
 import { FILL_STATIC, HTML_TEMPLATES, STATIC_MARKUP_COMPONENTS } from "./templates";
@@ -15,7 +15,7 @@ const STATIC_LOADERS: Record<string, () => Promise<{ default: ComponentType<Reco
   OrbitLoader: () => import("@/showcase/OrbitLoader") as never,
 };
 
-export type CodeFile = { filename: string; language: "tsx" | "html" | "css" | "json" | "js" | "bash" | "md"; code: string };
+export type CodeFile = { filename: string; language: "tsx" | "html" | "css" | "json" | "js" | "ts" | "bash" | "md"; code: string };
 export type ExportResult = { files: CodeFile[]; notes?: string[] };
 
 /** Which exporters truly work for this component (never advertise more). */
@@ -90,6 +90,9 @@ export function exportReact(def: ComponentDefinition, values: PropValues): Expor
     return {
       files: [
         { filename: `${r.componentKey}.tsx`, language: "tsx", code: source },
+        ...Object.entries(SHOWCASE_MODULES)
+          .filter(([name]) => source.includes(`from "./${name}"`))
+          .map(([name, code]) => ({ filename: `${name}.ts`, language: "ts" as const, code })),
         { filename: "Example.tsx", language: "tsx", code: usage(r.componentKey, r.componentKey, values) },
         install,
       ],

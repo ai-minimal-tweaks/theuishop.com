@@ -32,7 +32,7 @@ const THUMB: Record<string, { zoom?: number; values?: PropValues }> = {
   // These draw on a canvas; a smaller stage means far fewer pixels for the same picture.
   "zero-gravity": { zoom: 1.6, values: { entrance: false } },
   "koi-pond": { zoom: 1.6 },
-  "cheering-crowd": { zoom: 1.6 },
+  "cheering-crowd": { zoom: 1.5 },
   "wardrobe-rail": { zoom: 1.35 },
   "glass-carousel": { zoom: 1.4 },
   "horizon-glyphs": { zoom: 1.6 },
@@ -42,7 +42,7 @@ const THUMB: Record<string, { zoom?: number; values?: PropValues }> = {
 };
 
 /** Pictures shown for the heaviest scenes until someone points at them. */
-const POSTERS: Record<string, string> = { "corner-shop": "/posters/corner-shop.webp" };
+const POSTERS: Record<string, string> = { "corner-shop": "/posters/corner-shop.webp", "cheering-crowd": "/posters/cheering-crowd.webp" };
 
 /** Previews start one after another, so a row of WebGL pieces never lands in a single frame. */
 const START_GAP = 110;

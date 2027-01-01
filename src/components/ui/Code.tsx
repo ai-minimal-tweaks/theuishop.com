@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { toast } from "@/lib/store";
 import { cn } from ".";
+import { Highlight } from "./Highlight";
 
 const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
   ssr: false,
@@ -59,8 +60,16 @@ export function CopyButton({ text, label = "Copy", toastLabel, className }: { te
   );
 }
 
+/** Up to this many characters the light highlighter is instant; past it, the editor only draws the lines on screen. */
+const SHORT = 24_000;
+
+function LongCode({ code, lang, label }: { code: string; lang: Lang; label: string }) {
+  const ext = useExtensions(lang, label);
+  return <CodeMirror value={code} theme="dark" extensions={ext as never} editable={false} basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false, highlightActiveLineGutter: false }} />;
+}
+
 export function CodeBlock({ code, lang, filename, maxHeight = 420, className }: { code: string; lang: Lang; filename?: string; maxHeight?: number; className?: string }) {
-  const ext = useExtensions(lang, `${filename ?? "Code"}, read only`);
+  const label = `${filename ?? "Code"}, read only`;
   return (
     <div className={cn("on-ink shop-code overflow-hidden rounded-xl border border-line bg-bg", className)}>
       <div className="flex items-center justify-between border-b border-line px-3 py-2">
@@ -68,7 +77,7 @@ export function CodeBlock({ code, lang, filename, maxHeight = 420, className }: 
         <CopyButton text={code} toastLabel={`${filename ?? "Code"} copied`} />
       </div>
       <div style={{ maxHeight }} className="overflow-auto">
-        <CodeMirror value={code} theme="dark" extensions={ext as never} editable={false} basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false, highlightActiveLineGutter: false }} />
+        {code.length > SHORT ? <LongCode code={code} lang={lang} label={label} /> : <Highlight code={code} lang={lang} label={label} />}
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ export default function Carousel3D({
   }, [autoRotate, speed, drag]);
   return (
     <div
-      style={{ perspective: 1100, width: "100%", height: cardHeight + 120, display: "grid", placeItems: "center", cursor: drag !== null ? "grabbing" : "grab", touchAction: "none" }}
+      style={{ perspective: 1100, width: "100%", height: "100%", minHeight: cardHeight + 120, display: "grid", placeItems: "center", cursor: drag !== null ? "grabbing" : "grab", touchAction: "none" }}
       onPointerDown={(e) => setDrag(e.clientX)}
       onPointerMove={(e) => {
         if (drag === null) return;

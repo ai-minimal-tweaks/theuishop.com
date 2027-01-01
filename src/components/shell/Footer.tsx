@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CATEGORIES } from "@/lib/schema";
+import { CATEGORIES } from "@/lib/model";
 import { LogoMark } from "./Logo";
 
 const GROUPS: { title: string; links: [string, string][] }[] = [

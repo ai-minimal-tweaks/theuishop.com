@@ -1,4 +1,4 @@
-import { ComponentDefinition, defineComponent } from "../schema";
+import { defineComponent, type ComponentDefinition, type ComponentDefinitionInput } from "../model";
 import { PUBLISHED_RAW } from "@/content/published.generated";
 import { ctl, DEPS } from "./builders";
 
@@ -1295,14 +1295,7 @@ Gatagat Mitthi | Jaggery peanut bites | ₹2 | Warm, sticky and straight from th
   }),
 ];
 
-/** Components published by admins via src/content/components/*.json. */
-const PUBLISHED_COMPONENTS: ComponentDefinition[] = PUBLISHED_RAW.flatMap((raw) => {
-  const r = ComponentDefinition.safeParse(raw);
-  if (!r.success) {
-    console.warn("Skipping invalid published component", (raw as { id?: string })?.id);
-    return [];
-  }
-  return CORE_COMPONENTS.some((c) => c.id === r.data.id) ? [] : [r.data];
-});
+/** Components published by admins via src/content/components/*.json. Checked by validate.ts when the site is built. */
+const PUBLISHED_COMPONENTS: ComponentDefinition[] = (PUBLISHED_RAW as ComponentDefinitionInput[]).map(defineComponent).filter((d) => !CORE_COMPONENTS.some((c) => c.id === d.id));
 
 export const BUILTIN_COMPONENTS: ComponentDefinition[] = [...CORE_COMPONENTS, ...PUBLISHED_COMPONENTS];

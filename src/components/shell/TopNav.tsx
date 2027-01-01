@@ -7,7 +7,7 @@ import { Menu, Search, ShoppingBag, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { actions, toast, useStore } from "@/lib/store";
 import { useComponents } from "@/lib/registry";
-import { CATEGORIES } from "@/lib/schema";
+import { CATEGORIES } from "@/lib/model";
 import { LiveThumbnail } from "../library/ComponentCard";
 import { cn } from "../ui";
 import { useFocusTrap } from "@/hooks/useFocusTrap";

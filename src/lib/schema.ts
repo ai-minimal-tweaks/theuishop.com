@@ -7,21 +7,11 @@
  * the playground, the control engine, the exporters and the importers.
  */
 import { z } from "zod";
+import { SCHEMA_VERSION } from "./model";
 
-export const SCHEMA_VERSION = "1.0" as const;
+export * from "./model";
 
 /* ----------------------------- Taxonomy ----------------------------- */
-
-export const CATEGORIES = [
-  { id: "text", label: "Text & Typography" },
-  { id: "backgrounds", label: "Backgrounds & Effects" },
-  { id: "cards", label: "Cards & Containers" },
-  { id: "navigation", label: "Navigation" },
-  { id: "buttons", label: "Buttons & Interactions" },
-  { id: "layouts", label: "Layouts" },
-  { id: "forms", label: "Forms & Inputs" },
-  { id: "3d", label: "3D & Advanced" },
-] as const;
 
 export const CategoryId = z.enum(["text", "backgrounds", "cards", "navigation", "buttons", "layouts", "forms", "3d"]);
 export type CategoryId = z.infer<typeof CategoryId>;
@@ -29,16 +19,6 @@ export type CategoryId = z.infer<typeof CategoryId>;
 /** "figmassets" was this site's id before the rename; files exported back then must keep importing. */
 export const SourcePlatform = z.preprocess((v) => (v === "figmassets" ? "theuishop" : v), z.enum(["theuishop", "claude-code", "figma-make", "react", "html", "json", "custom"]));
 export type SourcePlatform = z.infer<typeof SourcePlatform>;
-
-export const SOURCE_LABELS: Record<SourcePlatform, string> = {
-  theuishop: "The UI Shop",
-  "claude-code": "Claude Code",
-  "figma-make": "Figma Make",
-  react: "React",
-  html: "HTML/CSS",
-  json: "JSON",
-  custom: "Custom",
-};
 
 export const ExportFormat = z.enum(["json", "react", "html", "tailwind", "zip"]);
 export type ExportFormat = z.infer<typeof ExportFormat>;
@@ -290,81 +270,6 @@ export const CollectionExport = z.object({
 
 /* ------------------------------ Helpers ----------------------------- */
 
-export function defineComponent(input: ComponentDefinitionInput): ComponentDefinition {
-  return ComponentDefinition.parse(input);
-}
-
-export function getDefaults(def: Pick<ComponentDefinition, "props">): PropValues {
-  const out: PropValues = {};
-  for (const [key, ctrl] of Object.entries(def.props)) out[key] = structuredClone(ctrl.default) as PropValue;
-  return out;
-}
-
-/** Values stored in the definition (`value` fields) fall back to defaults. */
-export function getStoredValues(def: Pick<ComponentDefinition, "props">): PropValues {
-  const out: PropValues = {};
-  for (const [key, ctrl] of Object.entries(def.props))
-    out[key] = structuredClone((ctrl.value ?? ctrl.default) as PropValue) as PropValue;
-  return out;
-}
-
-/** Clamp & coerce arbitrary values against the control definitions. */
-export function sanitizeValues(def: Pick<ComponentDefinition, "props">, values: Record<string, unknown>): PropValues {
-  const out = getDefaults(def);
-  for (const [key, ctrl] of Object.entries(def.props)) {
-    const v = values?.[key];
-    if (v === undefined) continue;
-    switch (ctrl.type) {
-      case "slider":
-      case "number": {
-        const n = typeof v === "number" ? v : Number(v);
-        if (Number.isFinite(n)) {
-          const min = ctrl.min ?? -Infinity;
-          const max = ctrl.max ?? Infinity;
-          out[key] = Math.min(max, Math.max(min, n));
-        }
-        break;
-      }
-      case "toggle":
-        out[key] = Boolean(v);
-        break;
-      case "select":
-      case "segmented":
-        if (typeof v === "string" && ctrl.options.some((o) => o.value === v)) out[key] = v;
-        break;
-      case "color":
-      case "text":
-      case "textarea":
-        if (typeof v === "string") out[key] = v.slice(0, ctrl.type === "textarea" ? 4000 : 400);
-        break;
-      case "spacing": {
-        const r = SpacingValue.safeParse(v);
-        if (r.success) out[key] = r.data;
-        break;
-      }
-      case "typography": {
-        const r = TypographyValue.safeParse(v);
-        if (r.success) out[key] = r.data;
-        break;
-      }
-    }
-  }
-  return out;
-}
-
-/** Produce a definition whose `value` fields carry the given configuration. */
-export function withValues(def: ComponentDefinition, values: PropValues): ComponentDefinition {
-  const props: ComponentDefinition["props"] = {};
-  for (const [key, ctrl] of Object.entries(def.props)) {
-    props[key] = { ...ctrl, value: values[key] ?? ctrl.default } as PropControl;
-  }
-  return { ...def, props };
-}
-
 export function formatZodError(err: z.ZodError): string[] {
   return err.issues.slice(0, 12).map((i) => `${i.path.length ? i.path.join(".") : "(root)"}: ${i.message}`);
-}
-
-export function categoryLabel(id: string) {
-  return CATEGORIES.find((c) => c.id === id)?.label ?? id;
 }

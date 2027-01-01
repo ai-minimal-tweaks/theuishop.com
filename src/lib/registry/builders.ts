@@ -1,4 +1,4 @@
-import type { PropControl, SpacingValue, TypographyValue } from "../schema";
+import type { PropControl, SpacingValue, TypographyValue } from "../model";
 
 /** Terse builders for authoring component control schemas. */
 export const ctl = {

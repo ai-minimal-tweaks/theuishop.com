@@ -8,7 +8,7 @@
  */
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -19,7 +19,6 @@ const INK = "#16171b";
 const LIME = "#d6ff6e";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-const outBack = (x: number) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
 const noHit = () => null;
 const setCursor = (c: string) => (document.body.style.cursor = c);
 
@@ -32,12 +31,12 @@ function svgShapes(d: string) {
 function solid(d: string, cx: number, cy: number, depth: number, round: number, inset = round, detail = true) {
   const g = new THREE.ExtrudeGeometry(svgShapes(d), {
     depth,
-    curveSegments: detail ? 28 : 5,
+    curveSegments: detail ? 18 : 5,
     bevelEnabled: true,
     bevelThickness: round,
     bevelSize: inset,
     bevelOffset: -inset,
-    bevelSegments: detail ? 9 : 1,
+    bevelSegments: detail ? 6 : 1,
   });
   g.translate(-cx, -cy, -depth / 2);
   // Half a turn about x flips the y axis without turning the faces inside out.
@@ -131,8 +130,9 @@ function Tag({ reduced, onSpark }: { reduced: boolean; onSpark: (x: number, y: n
   const body = useRef<THREE.Group>(null);
   const letters = useRef<(THREE.Group | null)[]>([]);
   const st = useRef({
-    a: reduced ? 0 : 0.5,
-    v: 0,
+    a: 0,
+    // A nudge, so it starts to swing from where the still picture hangs.
+    v: reduced ? 0 : 1.15,
     twist: 0,
     tv: 0,
     lastX: 0,
@@ -210,9 +210,8 @@ function Tag({ reduced, onSpark }: { reduced: boolean; onSpark: (x: number, y: n
     const scale = (tagHeight / 79) * unit;
     const s = st.current;
     const dt = Math.min(dtRaw, 1 / 30);
-    const drop = reduced ? 1 : outBack(clamp01((clock.elapsedTime - 0.1) / 0.8));
-    pivot.current.scale.setScalar(scale);
-    pivot.current.position.set(tagX * unit, tagY * unit + HANG * scale + (1 - drop) * viewport.height * 0.9, 0);
+        pivot.current.scale.setScalar(scale);
+    pivot.current.position.set(tagX * unit, tagY * unit + HANG * scale, 0);
     if (reduced) return;
 
     const dx = pointer.x - s.lastX;
@@ -350,7 +349,7 @@ function Floater({ def, index, reduced }: { def: Mate; index: number; reduced: b
       g.scale.setScalar(scale);
       g.rotation.set(0.15, -0.3, def.tilt);
       if (knob.current) knob.current.position.x = on ? 30 : -30;
-      track.current?.color.copy(on ? colors.on : colors.off);
+      if (!def.d) track.current?.color.copy(on ? colors.on : colors.off);
       return;
     }
 
@@ -366,9 +365,8 @@ function Floater({ def, index, reduced }: { def: Mate; index: number; reduced: b
     spring(s.y, (dy / dist) * push + Math.sin(t * 1.2 + index * 2) * 9 * unit, 90, 9, dt);
     spring(s.z, s.hover ? 1 : 0, 190, 11, dt);
     spring(s.spin, s.turns * Math.PI * 2, 60, 9, dt);
-    const enter = outBack(clamp01((t - 0.45 - index * 0.12) / 0.7));
     g.position.set(baseX + s.x.x, baseY + s.y.x, s.z.x * 46 * unit);
-    g.scale.setScalar(Math.max(1e-4, scale * enter * (1 + s.z.x * 0.14)));
+    g.scale.setScalar(Math.max(1e-4, scale * (1 + s.z.x * 0.14)));
 
     const near = Math.min(1, dist / (130 * unit));
     const lookX = -dx / dist;
@@ -451,7 +449,21 @@ function Floater({ def, index, reduced }: { def: Mate; index: number; reduced: b
 
 /* -------------------------------- Scene -------------------------------- */
 
-function Scene({ reduced }: { reduced: boolean }) {
+function Scene({ reduced, onReady, onCompiled }: { reduced: boolean; onReady?: () => void; onCompiled: () => void }) {
+  const drawn = useRef(0);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const view = useThree((s) => s.camera);
+  // Shaders compile off the main thread before the first frame asks for them.
+  useEffect(() => {
+    let on = true;
+    gl.compileAsync(scene, view)
+      .catch(() => {})
+      .then(() => on && onCompiled());
+    return () => {
+      on = false;
+    };
+  }, [gl, scene, view, onCompiled]);
   const { list, burst } = useSparks();
   const lamp = useRef<THREE.PointLight>(null);
   const viewport = useThree((s) => s.viewport);
@@ -460,6 +472,7 @@ function Scene({ reduced }: { reduced: boolean }) {
   const wall = -0.33 * layout(size).tagHeight * (viewport.height / size.height);
 
   useFrame(({ pointer, camera, viewport: v }) => {
+    if (++drawn.current === 3) onReady?.();
     if (reduced) return;
     // The camera drifts a touch, which gives the wall and the pieces real depth.
     camera.position.x = THREE.MathUtils.lerp(camera.position.x, pointer.x * 0.42, 0.05);
@@ -488,7 +501,7 @@ function Scene({ reduced }: { reduced: boolean }) {
         shadow-bias={-0.0004}
       />
       <pointLight ref={lamp} position={[2, 1, 2.2]} intensity={5} distance={6} decay={1.6} color="#ffffff" />
-      <Environment resolution={512}>
+      <Environment resolution={256} frames={1}>
         <Lightformer form="rect" intensity={3} position={[0, 5, 4]} scale={[9, 1.6, 1]} />
         <Lightformer form="rect" intensity={1.4} color="#e4efff" position={[-5, 1, 3]} scale={[1.2, 5, 1]} />
         <Lightformer form="rect" intensity={1.1} color="#e4efff" position={[5, 0, 3]} scale={[1.2, 5, 1]} />
@@ -507,10 +520,12 @@ function Scene({ reduced }: { reduced: boolean }) {
   );
 }
 
-export default function Hero3D({ className }: { className?: string }) {
+export default function Hero3D({ className, onReady }: { className?: string; /** Called once the scene is on screen. */ onReady?: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   const [sharp, setSharp] = useState(2);
+  const [compiled, setCompiled] = useState(false);
+  const onCompiled = useCallback(() => setCompiled(true), []);
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)", false);
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
@@ -528,14 +543,14 @@ export default function Hero3D({ className }: { className?: string }) {
         // Full retina sharpness, stepping down only on machines that cannot keep up.
         dpr={[1, sharp]}
         camera={{ position: [0, 0, 11], fov: 30 }}
-        frameloop={visible ? "always" : "never"}
+        frameloop={visible && compiled ? "always" : "never"}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         style={{ touchAction: "pan-y" }}
         role="img"
         aria-label="The UI Shop tag swinging on its cord, with a glossy cursor, heart, star and switch floating around it"
       >
         <PerformanceMonitor onDecline={() => setSharp(1.5)} onFallback={() => setSharp(1.25)}>
-          <Scene reduced={reduced} />
+          <Scene reduced={reduced} onReady={onReady} onCompiled={onCompiled} />
         </PerformanceMonitor>
       </Canvas>
     </div>

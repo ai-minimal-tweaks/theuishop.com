@@ -310,6 +310,7 @@ void main() { vec2 d = smoothstep(vec2(1.5), vec2(.45), abs(q)); color = vec4(0.
     return { p, at: (name: string) => (name in cache ? cache[name] : (cache[name] = gl!.getUniformLocation(p, name))) };
   };
   type Gpu = { main: ReturnType<typeof program>; shadow: ReturnType<typeof program>; meshes: { vao: WebGLVertexArrayObject; count: number }[]; prints: WebGLTexture[] };
+  let toPrint: number[] = [];
   const setup = (): Gpu | null => {
     if (!gl) return null;
     const meshes = [false, true].map((long) => {
@@ -324,26 +325,36 @@ void main() { vec2 d = smoothstep(vec2(1.5), vec2(.45), abs(q)); color = vec4(0.
       return { vao, count: idx.length };
     });
     gl.bindVertexArray(null);
-    const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
-    const prints = GARMENTS.map((g) => {
-      const c = document.createElement("canvas");
-      c.width = 160 * 6;
-      c.height = 210 * 6;
-      const ctx = c.getContext("2d")!;
-      ctx.scale(6, 6);
-      g.print(ctx);
+    // Drawing and uploading a print takes a few milliseconds, so they go up one per frame instead of all at once.
+    const prints = GARMENTS.map(() => {
       const t = gl.createTexture()!;
       gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       return t;
     });
+    toPrint = GARMENTS.map((_, i) => i);
     return { main: program(VERT, FRAG), shadow: program(SHADOW_VERT, SHADOW_FRAG), meshes, prints };
+  };
+  /** Puts the next print on its garment. */
+  const printNext = () => {
+    const i = toPrint.shift();
+    if (i === undefined || !gl || !gpu) return;
+    const c = document.createElement("canvas");
+    c.width = 160 * 6;
+    c.height = 210 * 6;
+    const ctx = c.getContext("2d")!;
+    ctx.scale(6, 6);
+    GARMENTS[i].print(ctx);
+    const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+    gl.bindTexture(gl.TEXTURE_2D, gpu.prints[i]);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   };
   let gpu = setup();
   const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Vec;
@@ -588,6 +599,7 @@ void main() { vec2 d = smoothstep(vec2(1.5), vec2(.45), abs(q)); color = vec4(0.
   };
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
+    printNext();
     if (last < 0) last = now;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;

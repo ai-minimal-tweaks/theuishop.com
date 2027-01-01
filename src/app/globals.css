@@ -249,6 +249,30 @@ input[type="range"].shop-range::-moz-range-thumb {
 }
 
 /* CodeMirror inside our panels */
+/* Short code samples: numbered, wrapping lines. The numbers are not part of the text, so they never get copied. */
+.code-lines {
+  margin: 0;
+  padding: 10px 0;
+  font: 12.5px/1.55 var(--font-geist-mono), ui-monospace, monospace;
+  color: #e9eaee;
+  counter-reset: line;
+}
+.code-line {
+  display: block;
+  position: relative;
+  padding: 0 14px 0 calc(var(--gutter) + 30px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  counter-increment: line;
+}
+.code-line::before {
+  content: counter(line);
+  position: absolute;
+  left: 12px;
+  width: var(--gutter);
+  text-align: right;
+  color: #7d808c;
+}
 .shop-code .cm-editor {
   background: transparent !important;
   font-size: 12.5px;
@@ -259,4 +283,20 @@ input[type="range"].shop-range::-moz-range-thumb {
 }
 .shop-code .cm-editor.cm-focused {
   outline: none;
+}
+
+/* Cards rising onto the shelf after someone changes what is on it. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+.card-in {
+  animation: card-in 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-in {
+    animation: none;
+  }
 }

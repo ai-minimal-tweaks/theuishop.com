@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import type { ComponentDefinition, ExportFormat, PropValues } from "@/lib/schema";
-import { availableFormats, downloadBlob, downloadText, exportHtml, exportJson, exportReact, exportTailwind, exportZip, FORMAT_LABEL, type ExportResult } from "@/lib/export";
+import type { ComponentDefinition, ExportFormat, PropValues } from "@/lib/model";
+import type { ExportResult } from "@/lib/export";
+import { downloadBlob, downloadText } from "@/lib/export/download";
+import { availableFormats, FORMAT_LABEL } from "@/lib/export/formats";
+import { exportJson } from "@/lib/export/json";
 import { toast } from "@/lib/store";
 import { CodeBlock, copyText } from "../ui/Code";
 import { Button, cn } from "../ui";
@@ -19,9 +22,10 @@ export function useExport(def: ComponentDefinition, values: PropValues, format: 
       try {
         let r: ExportResult;
         if (format === "json") r = { files: [{ filename: `${def.id}.json`, language: "json", code: exportJson(def, values) }] };
-        else if (format === "react") r = exportReact(def, values);
-        else if (format === "html") r = await exportHtml(def, values);
-        else r = exportTailwind(def, values);
+        else {
+          const to = await import("@/lib/export");
+          r = format === "react" ? await to.exportReact(def, values) : format === "html" ? await to.exportHtml(def, values) : to.exportTailwind(def, values);
+        }
         if (!cancelled) {
           setResult(r);
           setError(null);
@@ -79,6 +83,7 @@ export function ExportPanel({ def, values }: { def: ComponentDefinition; values:
           disabled={!canZip}
           onClick={async () => {
             try {
+              const { exportZip } = await import("@/lib/export");
               const blob = await exportZip(def, values);
               downloadBlob(blob, `${def.id}.zip`);
               toast("ZIP package downloaded", { tone: "success", description: `${def.id}.zip` });

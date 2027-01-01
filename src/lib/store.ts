@@ -6,7 +6,7 @@
  * backend can replace `persist()`/`load()` later without touching the UI.
  */
 import { useSyncExternalStore } from "react";
-import { ComponentDefinition, type PropValues } from "./schema";
+import type { ComponentDefinition, PropValues } from "./model";
 
 export type Profile = { name: string; handle: string; hue: number };
 
@@ -32,6 +32,8 @@ const EMPTY: State = {
 
 let state: State = EMPTY;
 let loaded = false;
+/** A visitor's own components, read from storage but not yet checked. Kept so that saving meanwhile cannot lose them. */
+let unchecked: ComponentDefinition[] | null = null;
 const listeners = new Set<() => void>();
 
 function load() {
@@ -45,20 +47,29 @@ function load() {
     }
     const parsed = JSON.parse(raw) as Partial<State> & { collections?: unknown };
     delete parsed.collections; // collections were removed; drop legacy data
-    // Re-validate persisted user components; drop anything that no longer parses.
-    const userComponents = (parsed.userComponents ?? []).flatMap((c) => {
-      const r = ComponentDefinition.safeParse(c);
-      return r.success ? [r.data] : [];
-    });
-    state = { ...EMPTY, ...parsed, userComponents };
+    unchecked = parsed.userComponents?.length ? parsed.userComponents : null;
+    state = { ...EMPTY, ...parsed, userComponents: [] };
+    if (unchecked) void check();
   } catch {
     state = EMPTY;
   }
 }
 
+/** Re-validates stored components, dropping any that no longer parse. Few visitors have any, so the validator loads on demand. */
+async function check() {
+  const { ComponentDefinition: schema } = await import("./schema");
+  const good = (unchecked ?? []).flatMap((c) => {
+    const r = schema.safeParse(c);
+    return r.success && !state.userComponents.some((u) => u.id === r.data.id) ? [r.data] : [];
+  });
+  unchecked = null;
+  state = { ...state, userComponents: [...state.userComponents, ...good] };
+  listeners.forEach((l) => l());
+}
+
 function persist() {
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(state));
+    window.localStorage.setItem(KEY, JSON.stringify(unchecked ? { ...state, userComponents: [...state.userComponents, ...unchecked] } : state));
   } catch {
     /* storage full or blocked — state still lives in memory */
   }
@@ -105,7 +116,10 @@ export function useStore<T>(selector: (s: State) => T): T {
 export function useHydrated() {
   return useSyncExternalStore(
     subscribe,
-    () => true,
+    () => {
+      load();
+      return !unchecked;
+    },
     () => false,
   );
 }
@@ -152,6 +166,7 @@ export const actions = {
     set((s) => ({ ...s, profile: { ...s.profile, ...patch } }));
   },
   resetAll() {
+    unchecked = null;
     set(() => EMPTY);
   },
 };

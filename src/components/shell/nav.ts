@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/lib/schema";
+import { CATEGORIES } from "@/lib/model";
 
 export const NAV = [
   { href: "/explore", label: "Gallery" },

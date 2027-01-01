@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, Monitor, RefreshCw, Smartphone, Tablet, Scan } from "lucide-react";
-import type { ComponentDefinition, PropValues } from "@/lib/schema";
+import type { ComponentDefinition, PropValues } from "@/lib/model";
 import { ComponentRenderer } from "../library/ComponentRenderer";
 import { cn } from "../ui";
 

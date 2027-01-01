@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { PropControl, PropValues } from "@/lib/schema";
+import type { PropControl, PropValues } from "@/lib/model";
 import { buildHtmlSandbox, buildReactSandbox, cssVarsFor } from "@/lib/sandbox/srcdoc";
 
 type Props = {

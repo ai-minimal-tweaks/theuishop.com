@@ -176,7 +176,7 @@ export function ImportWizard() {
     <div className="mx-auto w-full max-w-[1280px] px-4 py-10 md:px-6">
       <div className="mb-10 border-b border-line pb-8">
         <p className="text-sm text-subtle">Admin</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-[-0.035em] md:text-4xl">Import a component</h1>
+        <h1 className="mt-1 text-3xl font-bold tracking-[-0.04em] md:text-4xl">Import a component</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-7 text-muted">
           Add components, code or presets to the public library. Code is parsed without being executed, props are mapped to controls, and anything executable only ever runs inside an isolated sandbox.
         </p>

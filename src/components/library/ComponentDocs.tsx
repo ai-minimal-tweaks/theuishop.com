@@ -68,7 +68,7 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
             Version {def.version}, {def.render.kind === "registered" ? "code-backed" : def.render.kind === "declarative" ? "declarative" : "sandboxed"}, from {SOURCE_LABELS[def.source.platform]}
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href={`/components/${def.id}`} className="slab px-6 py-3 text-[16px]">
+            <Link href={`/components/${def.id}`} className="pill px-6 py-3 text-[16px]">
               Open playground
             </Link>
             <SaveButton id={def.id} full className="h-12 px-6" />
@@ -163,7 +163,7 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
 }
 
 function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-4 text-2xl font-bold tracking-[-0.035em]">{children}</h2>;
+  return <h2 className="mb-4 text-2xl font-bold tracking-[-0.04em]">{children}</h2>;
 }
 
 function Unavailable({ what }: { what: string }) {

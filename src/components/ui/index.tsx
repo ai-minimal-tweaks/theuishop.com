@@ -146,7 +146,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-2xl border-[1.5px] border-dashed border-line-strong bg-panel px-6 py-16 text-center">
-      <h3 className="text-2xl font-bold tracking-[-0.035em]">{title}</h3>
+      <h3 className="text-2xl font-bold tracking-[-0.04em]">{title}</h3>
       <p className="mt-1.5 max-w-sm text-sm text-muted">{description}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -162,7 +162,7 @@ export function SectionHeader({ eyebrow, title, description, action }: { eyebrow
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow && <p className="mb-2 text-sm font-semibold text-accent">{eyebrow}</p>}
-        <h2 className="text-2xl font-bold tracking-[-0.035em] md:text-[28px]">{title}</h2>
+        <h2 className="text-2xl font-bold tracking-[-0.04em] md:text-[28px]">{title}</h2>
         {description && <p className="mt-2 max-w-xl text-sm text-muted">{description}</p>}
       </div>
       {action}

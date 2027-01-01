@@ -2,14 +2,14 @@
 
 /* ---------------------------------------------------------------
    The UI Shop design tokens
-   Paper surfaces, near-black ink, and three shop colours:
-   lime, sky and mist. Cobalt comes from the logo and marks
-   anything you can act on.
+   Flat throughout: white space, hairlines, and solid blocks of
+   sky, lime and ink. Cobalt comes from the logo and marks
+   anything you can act on. No gradients, no bevels.
 ---------------------------------------------------------------- */
 :root {
-  --stone: #e3e4df;
-  --paper: #fafafa;
-  --mist: #ebebe8;
+  --stone: #e7e9ec;
+  --paper: #ffffff;
+  --mist: #f3f4f6;
   --ink: #16171b;
   --lime: #d7ff81;
   --lime-deep: #8fbf3a;
@@ -22,12 +22,12 @@
   --bg: var(--paper);
   --bg-elev: #ffffff;
   --panel: #ffffff;
-  --panel-2: #f3f3f0;
-  --border: rgba(22, 23, 27, 0.14);
-  --border-strong: rgba(22, 23, 27, 0.32);
-  --fg: #0e0f12;
-  --fg-muted: #4b4d55;
-  --fg-subtle: #686a73;
+  --panel-2: #f6f7f8;
+  --border: rgba(22, 23, 27, 0.1);
+  --border-strong: rgba(22, 23, 27, 0.18);
+  --fg: #121317;
+  --fg-muted: #5a5e69;
+  --fg-subtle: #6b6f7a;
   --accent: var(--cobalt);
   --danger: #c42b1c;
   --success: #24741a;
@@ -92,9 +92,23 @@ body {
   overflow-x: clip;
 }
 
+/* Helvetica Now Display is a licensed typeface, so its files are not in this repo.
+   Visitors who have it installed see it; see README.md for adding the web files. Until
+   then Apple devices use Helvetica Neue, and everyone else gets Inter Tight. */
+:root {
+  --font-shop: "Helvetica Now Display", "HelveticaNowDisplay", "Helvetica Neue", var(--font-fallback), Arial, sans-serif;
+}
 body {
-  font-family: var(--font-shop), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-shop);
+  font-kerning: normal;
+  letter-spacing: -0.014em;
   -webkit-font-smoothing: antialiased;
+}
+code,
+pre,
+kbd,
+.font-mono {
+  letter-spacing: 0;
 }
 
 ::selection {
@@ -112,47 +126,68 @@ body {
   outline-offset: 2px;
 }
 
-/* Tight, heavy headline type. */
-.display {
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 0.96;
-  text-wrap: balance;
+@layer components {
+  /* Headlines: one weight, set tight. */
+  .display {
+    font-weight: 700;
+    letter-spacing: -0.052em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+
+  /* The flat pill used for every main action. */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--cobalt);
+    color: #fff;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    transition: background-color 0.18s, color 0.18s, border-color 0.18s, transform 0.18s;
+  }
+  .pill:hover {
+    background: var(--cobalt-deep);
+  }
+  .pill:active {
+    transform: scale(0.97);
+  }
+  .pill-line {
+    background: #fff;
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+  .pill-line:hover {
+    background: var(--mist);
+  }
+  .pill-ink {
+    background: var(--ink);
+  }
+  .pill-ink:hover {
+    background: #2c2e35;
+  }
 }
 
-/* A button cut from a slab: it has a side, and it presses down. */
-.slab {
-  --side: var(--lime-deep);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  border: 1.5px solid var(--ink);
-  background: var(--lime);
-  color: var(--ink);
-  font-weight: 650;
-  border-radius: 999px;
-  box-shadow: 0 6px 0 -0.5px var(--side), 0 6px 0 1px var(--ink);
-  transition: transform 0.16s cubic-bezier(0.3, 0.7, 0.3, 1.4), box-shadow 0.16s;
+/* Sections settle into place as they scroll in. Browsers without scroll timelines simply show them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .settle {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
 }
-.slab:hover {
-  transform: translateY(-2px) rotate(-1.2deg);
-  box-shadow: 0 8px 0 -0.5px var(--side), 0 8px 0 1px var(--ink);
-}
-.slab:active {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 -0.5px var(--side), 0 1px 0 1px var(--ink);
-}
-.slab-sky {
-  --side: var(--sky-deep);
-  background: var(--sky);
-}
-.slab-white {
-  --side: #c9c9c4;
-  background: #fff;
-}
-.on-ink .slab {
-  border-color: #0b0c0e;
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
 }
 
 .bg-grid {

@@ -137,7 +137,7 @@ export function PreviewStage({ def, values, onSandboxError }: { def: ComponentDe
         <div className="flex h-full min-h-[360px] items-start justify-center">
           <div
             ref={frameRef}
-            className={cn("relative max-w-full overflow-hidden rounded-2xl border border-line-strong shadow-[0_24px_50px_-30px_rgba(22,23,27,.55)]", bgCss === "checker" && "bg-checker", bgCss === "grid" && "bg-grid")}
+            className={cn("relative max-w-full overflow-hidden rounded-2xl border border-line-strong", bgCss === "checker" && "bg-checker", bgCss === "grid" && "bg-grid")}
             style={{ ...frameStyle, background, minHeight: 280 }}
           >
             <ComponentRenderer key={replay} def={def} values={values} onSandboxError={onSandboxError} />

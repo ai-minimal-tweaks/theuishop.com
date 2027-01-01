@@ -157,7 +157,7 @@ export function CreateWorkspace() {
     <div className="flex min-h-[calc(100dvh-64px)] flex-col">
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 md:px-6">
         <div>
-          <h1 className="text-lg font-bold tracking-[-0.035em]">Create workspace</h1>
+          <h1 className="text-lg font-bold tracking-[-0.04em]">Create workspace</h1>
           <p className="text-xs text-subtle">Define metadata, controls and structure. The JSON stays in sync both ways.</p>
         </div>
         <Segmented

@@ -27,10 +27,27 @@ npm run lint && npm run typecheck
 | Import & conversion | `src/lib/import/`, `src/components/create/ImportWizard.tsx` | 7-step wizard; React prop inference, CSS-variable mapping, Figma Make asset detection, security checks. |
 | Sandbox | `src/lib/sandbox/srcdoc.ts`, `src/components/library/SandboxFrame.tsx` | Imported code runs only in `sandbox="allow-scripts"` iframes (opaque origin) with a strict CSP. |
 | Local persistence | `src/lib/store.ts` | Bag, recent, user components and per-component configs in localStorage. |
-| Home 3D hero | `src/components/home/Hero3D.tsx` | React Three Fiber scene: the UI tag swinging on its cord, plus a small cast that watches the pointer. |
+| Home ribbon | `src/components/home/Ribbon.tsx` | One flat ribbon drawn by the scroll. It visits every element marked `data-flow="x y"`, in order. |
 
 ## Brand
 
 - Colours and surfaces are tokens in `src/app/globals.css`. Add `on-ink` to any dark surface and every token inside flips to its readable dark value.
-- The logo geometry lives once, in `MARK` (`src/components/shell/Logo.tsx`), and drives the nav mark, the 3D hero and the closing animation. `public/icon.svg` is the static favicon.
+- The logo geometry lives once, in `MARK` (`src/components/shell/Logo.tsx`), and drives the nav mark. `public/icon.svg` is the static favicon.
 - Files and browser data from when the site was called Figma Assets still load: see `SourcePlatform` in `src/lib/schema.ts` and `LEGACY_KEY` in `src/lib/store.ts`.
+
+## Typeface
+
+The site asks for **Helvetica Now Display** first. It is a licensed Monotype typeface, so its files are not in this repo. Until they are added, Apple devices show Helvetica Neue and everyone else gets Inter Tight.
+
+Once you have a web licence, put the `.woff2` files in `src/fonts` and declare them at the top of `src/app/globals.css`. Nothing else needs to change:
+
+```css
+@font-face {
+  font-family: "Helvetica Now Display";
+  src: url("../fonts/HelveticaNowDisplay-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+```
+
+The design uses weights 400, 500 and 700.

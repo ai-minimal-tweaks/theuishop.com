@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Pictures keep their name when they are redrawn, so they are cached for a day and refreshed in the background.
   headers: async () =>
-    ["/posters/:file*", "/hero/:file*"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] })),
+    ["/posters/:file*"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] })),
   turbopack: {
     rules: {
       "*.css": {

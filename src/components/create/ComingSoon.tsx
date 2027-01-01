@@ -78,7 +78,7 @@ export function ComingSoon() {
       </motion.p>
 
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1 }} className="relative z-10 mt-6">
-        <Link href="/components" className="slab px-7 py-3 text-[16px]">
+        <Link href="/components" className="pill px-7 py-3 text-[16px]">
           Browse while you wait
         </Link>
       </motion.div>

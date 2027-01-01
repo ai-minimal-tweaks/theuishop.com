@@ -5,7 +5,6 @@ import { Search, X } from "lucide-react";
 import { useComponents } from "@/lib/registry";
 import { CATEGORIES, SOURCE_LABELS, type ComponentDefinition, type SourcePlatform } from "@/lib/model";
 import { ComponentCard } from "./ComponentCard";
-import { TONE_CLASS, toneOf } from "../shell/nav";
 import { Button, cn, EmptyState } from "../ui";
 
 type Sort = "picks" | "newest" | "name";
@@ -13,12 +12,12 @@ type Sort = "picks" | "newest" | "name";
 const selectCls =
   "shop-select h-11 cursor-pointer rounded-full border border-line-strong bg-white pl-4 pr-10 text-[14px] font-semibold text-fg outline-none transition-colors hover:border-ink focus-visible:border-accent";
 
-/** One aisle of the shop: a solid block of colour with white products standing on it. */
-function Aisle({ id, title, children }: { id: string; title?: string; children: React.ReactNode }) {
+/** One aisle of the shop. */
+function Aisle({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title ? undefined : "Results"} className={cn("rounded-[28px] px-4 pb-8 md:px-7 md:pb-10", title ? "pt-7 md:pt-9" : "pt-4 md:pt-7", TONE_CLASS[toneOf(id)])}>
-      {title && <h2 className="display mb-6 text-[30px] md:mb-8 md:text-[44px]">{title}</h2>}
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">{children}</div>
+    <section aria-label={title ? undefined : "Results"} className="pb-6 md:pb-10">
+      {title && <h2 className="display mb-5 text-[28px] md:mb-7 md:text-[36px]">{title}</h2>}
+      <div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-4">{children}</div>
     </section>
   );
 }
@@ -87,9 +86,9 @@ function Shop({ params }: { params: Pick<URLSearchParams, "get" | "toString"> })
 
   return (
     <div className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col pb-20">
-      <div className="px-4 pb-6 pt-10 md:px-8 md:pt-14">
+      <div className="px-4 pb-7 pt-12 text-center md:px-8 md:pb-10 md:pt-20">
         <h1 className="display text-[13vw] sm:text-6xl md:text-[84px]">{activeLabel}</h1>
-        <p className="mt-4 max-w-xl text-[17px] leading-7 text-muted">
+        <p className="mx-auto mt-4 max-w-xl text-[17px] leading-7 text-muted">
           Everything here is switched on. Point at a component to set it off, open it to change everything about it.
         </p>
       </div>
@@ -99,7 +98,7 @@ function Shop({ params }: { params: Pick<URLSearchParams, "get" | "toString"> })
       </p>
 
       {/* Filters */}
-      <div className="z-30 border-y md:sticky md:top-16 border-line bg-paper">
+      <div className="z-30 bg-paper md:sticky md:top-16">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3 md:px-8">
           <div className="relative w-full min-w-[200px] sm:w-auto sm:flex-1">
             <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle" />
@@ -180,15 +179,15 @@ function Shop({ params }: { params: Pick<URLSearchParams, "get" | "toString"> })
           {results.length === 0 ? (
             <EmptyState title="Nothing on the shelf matches that" description="Try a shorter word, or clear the filters and have a wander." action={<Button onClick={clear}>Clear filters</Button>} />
           ) : grouped ? (
-            <div className="space-y-6 md:space-y-8">
+            <div className="space-y-8 md:space-y-12">
               {sections.map((s) => (
-                <Aisle key={s.id} id={s.id} title={s.label}>
+                <Aisle key={s.id} title={s.label}>
                   {renderCards(s.items)}
                 </Aisle>
               ))}
             </div>
           ) : (
-            <Aisle key={category} id={category} title={q.trim() ? `Results for “${q.trim()}”` : undefined}>
+            <Aisle key={category} title={q.trim() ? `Results for “${q.trim()}”` : undefined}>
               {renderCards(results)}
             </Aisle>
           )}

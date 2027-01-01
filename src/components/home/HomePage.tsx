@@ -1,102 +1,141 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion, useScroll, useSpring, useTransform, useVelocity, type MotionValue } from "motion/react";
+import { motion } from "motion/react";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
 import { CATEGORIES, getDefaults, type ComponentDefinition, type PropValue, type PropValues } from "@/lib/model";
 import { ComponentRenderer } from "../library/ComponentRenderer";
-import { ComponentCard, formatLine, LiveThumbnail, SHELF_ITEM, SHELF_ROW } from "../library/ComponentCard";
+import { ComponentCard, LiveThumbnail, SHELF_ITEM, SHELF_ROW } from "../library/ComponentCard";
 import { ControlsPanel } from "../playground/ControlsPanel";
 import { useExport } from "../playground/ExportPanel";
 import { CodeBlock } from "../ui/Code";
 import { cn } from "../ui";
-import { MARK } from "../shell/Logo";
-import { HeroStage } from "./HeroStage";
-import { TONE_CLASS, toneOf } from "../shell/nav";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
-
+import { Pipeline } from "./Pipeline";
+import { Ribbon } from "./Ribbon";
 
 const byId = (id: string) => BUILTIN_COMPONENTS.find((c) => c.id === id)!;
 
-/* ============================ 1. SHOP WINDOW ============================ */
+function Heading({ title, body, className }: { title: string; body?: string; className?: string }) {
+  return (
+    <div className={cn("mx-auto max-w-3xl text-center", className)}>
+      <h2 className="display text-[38px] sm:text-[48px] lg:text-[60px]">{title}</h2>
+      {body && <p className="mx-auto mt-4 max-w-xl text-[18px] leading-7 text-muted md:text-[20px] md:leading-8">{body}</p>}
+    </div>
+  );
+}
 
-/** Letters that spring in, hop when touched and ripple every few seconds. */
-function Bouncy({ text, delay = 0 }: { text: string; delay?: number }) {
+/* ================================= HERO ================================= */
+
+/** Letters that settle in, then hop when touched. */
+function Letters({ text, from = 0 }: { text: string; from?: number }) {
   return (
     <>
       <span className="sr-only">{text}</span>
-      <span aria-hidden className="inline-block whitespace-nowrap">
-        {Array.from(text).map((ch, i) => (
-          <span key={i} className="hero-letter inline-block" style={{ ["--i" as string]: i, ["--r" as string]: i % 2 ? "14deg" : "-14deg", ["--d" as string]: `${delay}s` }}>
-            {ch === " " ? "\u00a0" : ch}
-          </span>
-        ))}
+      <span aria-hidden>
+        {text.split(" ").map((word, w, all) => {
+          const before = from + all.slice(0, w).join(" ").length;
+          return (
+            <span key={w} className="inline-block whitespace-nowrap">
+              {Array.from(word).map((ch, i) => (
+                <span key={i} className="hero-letter inline-block" style={{ ["--i" as string]: before + i, ["--r" as string]: (before + i) % 2 ? "9deg" : "-9deg" }}>
+                  {ch}
+                </span>
+              ))}
+              {w < all.length - 1 && "\u00a0"}
+            </span>
+          );
+        })}
       </span>
     </>
   );
 }
 
 function Hero() {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const lift = useTransform(scrollYProgress, [0, 1], [0, 110]);
   return (
-    <section ref={ref} className="relative overflow-hidden bg-sky">
+    <section data-flow="1.04 0.12" className="px-4 pb-12 pt-16 text-center md:px-8 md:pb-16 md:pt-24 lg:pt-28">
       <style>{`
-        @keyframes hero-hop { 0%, 90%, 100% { translate: 0 0 } 93% { translate: 0 -0.13em } 96.5% { translate: 0 0.015em } }
-        @keyframes hero-rise { from { transform: translateY(55%) rotate(var(--r, 0deg)) } }
-        .hero-letter { transition: transform .4s cubic-bezier(.3, 2, .5, 1); animation: hero-rise .7s cubic-bezier(.25, 1.7, .5, 1) calc(var(--d) + var(--i) * .02s) backwards, hero-hop 8s ease-in-out calc(3s + var(--i) * .04s) infinite; }
-        .hero-letter:hover { transform: translateY(-14px) rotate(calc(var(--r) * -.65)) }
-        .hero-rise { animation: hero-rise .6s cubic-bezier(.2, 1.3, .4, 1) var(--d) backwards }
-        @media (prefers-reduced-motion: reduce) { .hero-letter, .hero-rise { animation: none } }
+        @keyframes hero-rise { from { transform: translateY(.34em) rotate(var(--r, 0deg)) } }
+        .hero-letter { transition: transform .45s cubic-bezier(.3, 2, .5, 1); animation: hero-rise .75s cubic-bezier(.2, 1.5, .4, 1) calc(var(--i) * .016s) backwards }
+        .hero-letter:hover { transform: translateY(-.13em) rotate(var(--r)); color: var(--cobalt); transition-duration: .12s }
+        @media (prefers-reduced-motion: reduce) { .hero-letter { animation: none } }
       `}</style>
-      <HeroStage />
-      <motion.div style={{ y: lift }} className="pointer-events-none relative z-10 mx-auto flex max-w-[1440px] flex-col items-center px-4 pb-9 pt-[204px] text-center text-ink lg:min-h-[min(540px,calc(100dvh-240px))] lg:items-start lg:justify-center lg:px-8 lg:py-10 lg:text-left">
-        <h1 className="display text-[11.4vw] sm:text-[64px] lg:text-[min(5.7vw,84px)]">
-          <span className="pointer-events-auto">
-            <Bouncy text="Components that" delay={0} />
-          </span>
-          <br />
-          <span className="pointer-events-auto relative inline-block">
-            {/* Marker scribble, drawn once the words have landed */}
-            <svg viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden className="absolute -bottom-[0.1em] left-[-2%] -z-10 h-[0.42em] w-[104%] overflow-visible">
-              <motion.path
-                d="M8 30C150 8 420 4 588 16 420 20 210 28 96 44 250 36 400 36 500 48"
-                fill="none"
-                stroke="#d7ff81"
-                strokeWidth="17"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ delay: 0.35, duration: 0.8, ease: [0.6, 0, 0.2, 1] }}
-              />
-            </svg>
-            <Bouncy text="can’t sit still" delay={0.12} />
-          </span>
-        </h1>
-        <p style={{ ["--d" as string]: "0.1s" }} className="hero-rise mt-5 max-w-[480px] text-[17px] leading-7 text-[#26303f] lg:text-[19px] lg:leading-8">
-          Pick one up. Poke it, stretch it, change its colour while it runs. When it feels right, take the code home.
-        </p>
-        <div style={{ ["--d" as string]: "0.15s", ["--r" as string]: "6deg" }} className="hero-rise pointer-events-auto mt-6 -rotate-2 lg:mt-8">
-          <Link href="/components" className="slab px-8 py-3.5 text-[18px]">
-            Start browsing
-          </Link>
-        </div>
-      </motion.div>
+      <h1 className="display mx-auto max-w-[1100px] text-[13vw] sm:text-[76px] lg:text-[112px]">
+        <Letters text="Components that" />
+        <br />
+        <Letters text="can’t sit still" from={15} />
+      </h1>
+      <p className="mx-auto mt-6 max-w-[560px] text-[19px] leading-7 text-muted md:text-[22px] md:leading-8">Pick one up, change anything about it while it runs, then take the code home.</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-2.5">
+        <Link href="/components" className="pill px-6 py-3 text-[17px]">
+          Browse components
+        </Link>
+        <Link href="/explore" className="pill pill-line px-6 py-3 text-[17px]">
+          Visit the gallery
+        </Link>
+      </div>
     </section>
   );
 }
 
-/* ============================== 2. SHELVES ============================== */
+/* ================================ STACKS ================================ */
+
+const FANS = [
+  { title: "Words", body: "Headlines that split, shimmer and light up", href: "/components?category=text", ids: ["party-neon", "split-text", "gradient-text"], tone: "bg-[#ffd9e6]" },
+  { title: "Scenes", body: "Ponds, crowds, black holes and a corner shop", href: "/components?category=3d", ids: ["koi-pond", "corner-shop", "cheering-crowd"], tone: "bg-lime" },
+  { title: "Interface", body: "Cards, docks, tabs and switches with some give", href: "/components?category=cards", ids: ["toggle-switch", "glass-card", "dock"], tone: "bg-sky" },
+];
+
+/** Three pictures in a loose pile that fans out when pointed at. */
+function Fan({ fan, flow }: { fan: (typeof FANS)[number]; flow?: string }) {
+  return (
+    <Link href={fan.href} className="group block">
+      <div data-flow={flow} className={cn("relative h-[300px] overflow-hidden rounded-3xl md:h-[340px]", fan.tone)}>
+        {fan.ids.map((id, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={id}
+            src={`/posters/${id}.webp`}
+            alt=""
+            loading="lazy"
+            width={800}
+            height={547}
+            className={cn(
+              "absolute left-1/2 w-[62%] rounded-2xl border border-black/10 transition-transform duration-500 ease-[cubic-bezier(.2,1.2,.3,1)]",
+              ["top-[4%] -translate-x-[68%] -rotate-3 group-hover:-translate-x-[74%] group-hover:-rotate-6", "top-[31%] -translate-x-[32%] rotate-3 group-hover:-translate-x-[26%] group-hover:rotate-6", "top-[59%] -translate-x-[62%] -rotate-1 group-hover:-translate-x-[66%] group-hover:-translate-y-3 group-hover:rotate-0"][i],
+            )}
+          />
+        ))}
+      </div>
+      <h3 className="mt-5 text-[22px] font-bold tracking-[-0.04em] transition-colors group-hover:text-accent">{fan.title}</h3>
+      <p className="mt-1 text-[17px] text-muted">{fan.body}</p>
+    </Link>
+  );
+}
+
+function Stacks() {
+  return (
+    <section className="settle px-4 md:px-8">
+      <div className="mx-auto max-w-[1280px]">
+        <Heading title="Start with something that moves" body="Three good places to begin. Open any piece and it runs right there on the page." />
+        <div className="mt-12 grid gap-x-5 gap-y-10 md:grid-cols-3 md:mt-16">
+          {FANS.map((f, i) => (
+            <Fan key={f.title} fan={f} flow={["0.5 0.5", undefined, undefined][i]} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ================================ SHELVES ================================ */
 
 const newest = [...BUILTIN_COMPONENTS].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 const picks = [...BUILTIN_COMPONENTS].sort((a, b) => Number(b.featured ?? false) - Number(a.featured ?? false) || b.popularity - a.popularity);
 const quiet = BUILTIN_COMPONENTS.filter((d) => ["buttons", "forms", "navigation", "text"].includes(d.category)).sort((a, b) => b.popularity - a.popularity);
 const SHELVES = [
-  { id: "picks", label: "Our picks", items: picks.slice(0, 8) },
-  { id: "new", label: "Just in", items: newest.slice(0, 8) },
-  { id: "small", label: "Small stuff", items: quiet.slice(0, 8) },
+  { id: "picks", label: "Our picks", items: picks.slice(0, 6) },
+  { id: "new", label: "Just in", items: newest.slice(0, 6) },
+  { id: "small", label: "Small stuff", items: quiet.slice(0, 6) },
 ];
 
 function Shelves() {
@@ -108,43 +147,45 @@ function Shelves() {
     setTab(id);
   };
   const move = (d: number) => {
-    const i = (SHELVES.findIndex((s) => s.id === tab) + d + SHELVES.length) % SHELVES.length;
-    pick(SHELVES[i].id);
-    document.getElementById(`shelf-${SHELVES[i].id}`)?.focus();
+    const next = SHELVES[(SHELVES.findIndex((s) => s.id === tab) + d + SHELVES.length) % SHELVES.length].id;
+    pick(next);
+    document.getElementById(`shelf-${next}`)?.focus();
   };
   return (
-    <section className="px-4 pb-20 pt-6 md:px-8 md:pb-28" aria-label="On the shelves">
-      <div className="mx-auto max-w-[1600px]">
-        <div role="tablist" aria-label="Shelves" className="mb-6 flex justify-center gap-1">
-          {SHELVES.map((s) => (
-            <button
-              key={s.id}
-              id={`shelf-${s.id}`}
-              role="tab"
-              aria-selected={tab === s.id}
-              aria-controls="shelf-panel"
-              tabIndex={tab === s.id ? 0 : -1}
-              onClick={() => pick(s.id)}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowRight") move(1);
-                if (e.key === "ArrowLeft") move(-1);
-              }}
-              className={cn("relative h-11 rounded-full px-4 text-[15px] font-bold transition-colors sm:px-6 sm:text-[17px]", tab === s.id ? "text-paper" : "text-muted hover:text-fg")}
-            >
-              {tab === s.id && <motion.span layoutId="shelf-tab" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 480, damping: 34 }} />}
-              <span className="relative">{s.label}</span>
-            </button>
-          ))}
+    <section className="settle px-4 md:px-8" aria-label="On the shelves">
+      <div className="mx-auto max-w-[1280px]">
+        <div className="mb-8 flex justify-center md:mb-12">
+          <div role="tablist" aria-label="Shelves" className="flex gap-1 rounded-full border border-line bg-white p-1">
+            {SHELVES.map((s) => (
+              <button
+                key={s.id}
+                id={`shelf-${s.id}`}
+                role="tab"
+                aria-selected={tab === s.id}
+                aria-controls="shelf-panel"
+                tabIndex={tab === s.id ? 0 : -1}
+                onClick={() => pick(s.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowRight") move(1);
+                  if (e.key === "ArrowLeft") move(-1);
+                }}
+                className={cn("relative h-11 rounded-full px-4 text-[16px] font-medium tracking-[-0.02em] transition-colors sm:px-5", tab === s.id ? "text-white" : "text-muted hover:text-fg")}
+              >
+                {tab === s.id && <motion.span layoutId="shelf-tab" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+                <span className="relative">{s.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div id="shelf-panel" role="tabpanel" aria-labelledby={`shelf-${tab}`} key={tab} className={cn(SHELF_ROW, "lg:grid-cols-3")}>
+        <div id="shelf-panel" role="tabpanel" aria-labelledby={`shelf-${tab}`} key={tab} data-flow="0.84 0.5" className={cn(SHELF_ROW, "!grid-cols-none sm:!grid-cols-2 sm:!gap-y-10 lg:!grid-cols-3")}>
           {shelf.items.map((d, i) => (
             <div key={d.id} className={SHELF_ITEM}>
               <ComponentCard def={d} index={i} enter={touched} />
             </div>
           ))}
         </div>
-        <div className="mt-14 flex justify-center">
-          <Link href="/components" className="slab slab-white px-8 py-3.5 text-[17px]">
+        <div className="mt-12 flex justify-center">
+          <Link href="/components" className="pill pill-line px-6 py-3 text-[17px]">
             See the whole shop
           </Link>
         </div>
@@ -153,76 +194,30 @@ function Shelves() {
   );
 }
 
-/* ============================ 3. MOVING BAND ============================ */
+/* ================================ SPLITS ================================ */
 
-function BandRow({ words, x, skew, outline }: { words: string[]; x: MotionValue<string>; skew: MotionValue<number>; outline?: boolean }) {
+function Split({ title, body, cta, href, flip, flow, children }: { title: string; body: string; cta: string; href: string; flip?: boolean; flow: string; children: React.ReactNode }) {
   return (
-    <motion.div style={{ x, skewX: skew }} className="flex w-max whitespace-nowrap">
-      {[...words, ...words].map((w, i) => (
-        <span key={i} className="flex items-center text-[15vw] font-bold leading-[1.08] tracking-[-0.05em] md:text-[9vw]" style={outline ? { color: "transparent", WebkitTextStroke: "2px #16171b" } : undefined}>
-          {w}
-          <svg viewBox="-12 -12 24 24" className="mx-[0.22em] h-[0.42em] w-[0.42em]" aria-hidden>
-            <path d={MARK.spark} fill={outline ? "none" : "#16171b"} stroke="#16171b" strokeWidth={outline ? 0.8 : 0} />
-          </svg>
-        </span>
-      ))}
-    </motion.div>
-  );
-}
-
-function MovingBand() {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const { scrollY } = useScroll();
-  const velocity = useSpring(useVelocity(scrollY), { stiffness: 120, damping: 30 });
-  const skew = useTransform(velocity, [-2500, 0, 2500], [8, 0, -8]);
-  const x1 = useTransform(scrollYProgress, [0, 1], ["2%", "-32%"]);
-  const x2 = useTransform(scrollYProgress, [0, 1], ["-32%", "2%"]);
-  return (
-    <section ref={ref} aria-label="Works with React, Next.js, HTML, CSS, Tailwind and TypeScript" className="overflow-hidden border-y-[1.5px] border-ink bg-lime py-8 text-ink md:py-12">
-      <div aria-hidden>
-        <BandRow words={["React", "Next.js", "Motion", "Tailwind"]} x={x1} skew={skew} />
-        <BandRow words={["HTML", "CSS", "TypeScript", "Three.js", "JSON"]} x={x2} skew={skew} outline />
+    <section className="settle px-4 md:px-8">
+      <div className={cn("mx-auto grid max-w-[1280px] items-center gap-8 lg:gap-16", flip ? "lg:grid-cols-[1.45fr_1fr]" : "lg:grid-cols-[1fr_1.45fr]")}>
+        <div className={cn(flip && "lg:order-2")}>
+          <h2 className="display text-[38px] sm:text-[48px] lg:text-[56px]">{title}</h2>
+          <p className="mt-4 max-w-[38ch] text-[18px] leading-7 text-muted md:text-[20px] md:leading-8">{body}</p>
+          <Link href={href} className="pill pill-line mt-6 px-5 py-2.5 text-[16px]">
+            {cta}
+          </Link>
+        </div>
+        <div data-flow={flow} className="min-w-0">
+          {children}
+        </div>
       </div>
     </section>
   );
 }
 
-/* ======================== 4. THREE STACKING CARDS ======================== */
-
 const DEMO = byId("glass-card");
 const DEMO_KEYS = ["blur", "tint", "radius", "title", "width"].filter((k) => k in DEMO.props);
 const DEMO_DIALS: ComponentDefinition = { ...DEMO, props: Object.fromEntries(DEMO_KEYS.map((k) => [k, { ...DEMO.props[k], group: "Glass Card" }])) };
-
-function StackCard({ index, progress, className, title, body, href, cta, children }: { index: number; progress: MotionValue<number>; className: string; title: string; body: string; href: string; cta: string; children: React.ReactNode }) {
-  const sticky = useMediaQuery("(min-width: 1024px) and (min-height: 700px)", true);
-  const reduce = useReducedMotion();
-  // Each card settles back a little as the next one slides over it.
-  const scale = useTransform(progress, [(index + 0.35) / 3, (index + 1.2) / 3], [1, index === 2 ? 1 : 0.93]);
-  return (
-    <div className={cn("pb-6", sticky && "sticky top-[88px]")} style={sticky ? { paddingTop: index * 14 } : undefined}>
-      <motion.article
-        style={sticky && !reduce ? { scale, transformOrigin: "50% 0%" } : undefined}
-        initial={sticky ? false : { opacity: 0, y: 50, rotate: index % 2 ? 1.5 : -1.5 }}
-        whileInView={sticky ? undefined : { opacity: 1, y: 0, rotate: 0 }}
-        viewport={{ once: true, margin: "-60px" }}
-        transition={{ type: "spring", stiffness: 130, damping: 18 }}
-        className={cn("grid overflow-hidden rounded-[32px] lg:h-[min(620px,calc(100dvh-150px))] lg:grid-cols-[1fr_1.35fr]", className)}
-      >
-        <div className="flex flex-col justify-between gap-8 p-7 md:p-11">
-          <h3 className="display text-[42px] sm:text-6xl xl:text-[72px]">{title}</h3>
-          <div>
-            <p className="max-w-md text-[17px] leading-7 opacity-85">{body}</p>
-            <Link href={href} className="slab slab-white mt-7 px-6 py-3 text-[16px]">
-              {cta}
-            </Link>
-          </div>
-        </div>
-        {children}
-      </motion.article>
-    </div>
-  );
-}
 
 const CODE_TABS = [
   ["react", "React"],
@@ -236,277 +231,127 @@ function CodeDemo({ values }: { values: PropValues }) {
   const { result } = useExport(DEMO, values, format);
   const file = result?.files[0];
   return (
-    <div className="flex min-h-[420px] min-w-0 flex-col p-4 pt-0 lg:p-8 lg:pl-0">
+    <div className="rounded-3xl bg-sky p-3 md:p-5">
       <div className="mb-3 flex gap-1" role="group" aria-label="Code format">
         {CODE_TABS.map(([id, label]) => (
-          <button key={id} aria-pressed={format === id} onClick={() => setFormat(id)} className={cn("h-10 rounded-full px-3.5 text-[14px] font-bold transition-colors sm:px-4", format === id ? "bg-ink text-paper" : "hover:bg-ink/10")}>
+          <button key={id} aria-pressed={format === id} onClick={() => setFormat(id)} className={cn("h-11 rounded-full px-3.5 text-[15px] font-medium transition-colors sm:px-4", format === id ? "bg-ink text-white" : "text-ink hover:bg-white/50")}>
             {label}
           </button>
         ))}
       </div>
-      <div className="on-ink min-h-0 flex-1 overflow-hidden rounded-2xl bg-bg">{file && <CodeBlock key={format} code={file.code} lang={file.language === "md" ? "text" : file.language} filename={file.filename} maxHeight={430} className="!rounded-2xl !border-0" />}</div>
+      <div className="on-ink h-[420px] overflow-hidden rounded-2xl bg-ink">{file && <CodeBlock key={format} code={file.code} lang={file.language === "md" ? "text" : file.language} filename={file.filename} maxHeight={376} className="!rounded-2xl !border-0 !bg-ink" />}</div>
     </div>
   );
 }
 
-/** A pair of doors that open as the card arrives, with something live behind them. */
-function DoorDemo() {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { margin: "-35% 0px -35% 0px" });
-  const def = byId("wardrobe-rail");
-  return (
-    <Link href="/explore" ref={ref as never} aria-label="Open the gallery" className="group relative m-4 mt-0 block min-h-[320px] overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white [perspective:1400px] lg:m-8 lg:ml-0 lg:min-h-0">
-      <div className="absolute inset-0">
-        <LiveThumbnail def={def} active={inView} className="h-full w-full" />
-      </div>
-      {(["left", "right"] as const).map((side) => (
-        <motion.span
-          key={side}
-          aria-hidden
-          className="absolute top-0 h-full w-1/2 border-[1.5px] border-ink bg-cobalt [backface-visibility:hidden]"
-          style={{ [side]: 0, transformOrigin: `${side} center` }}
-          animate={{ rotateY: inView ? (side === "left" ? -98 : 98) : 0 }}
-          transition={{ duration: 1.3, delay: inView ? 0.25 : 0, ease: [0.6, 0, 0.2, 1] }}
-        >
-          <span className="absolute inset-[9%_12%] border-[1.5px] border-ink bg-[#2b7bff]" />
-          <span className={cn("absolute top-1/2 h-16 w-3 -translate-y-1/2 rounded-full border-[1.5px] border-ink bg-lime", side === "left" ? "right-[4%]" : "left-[4%]")} />
-        </motion.span>
-      ))}
-    </Link>
-  );
-}
-
-function Stack() {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+function Splits() {
   const [values, setValues] = useState<PropValues>(() => getDefaults(DEMO));
   return (
-    <section ref={ref} className="px-4 pb-14 pt-20 md:px-8 md:pt-28">
-      <div className="mx-auto max-w-[1440px]">
-        <h2 className="display mb-10 max-w-3xl text-[44px] md:mb-14 md:text-[76px]">Please do touch the merchandise</h2>
-        <StackCard
-          index={0}
-          progress={scrollYProgress}
-          className="on-ink bg-ink"
-          title="Try it on first"
-          body="Every component comes with its own dials. These ones are wired to the card beside them, so go ahead and make a mess."
-          href={`/components/${DEMO.id}`}
-          cta="Open the full set of controls"
-        >
-          <div className="grid min-h-0 min-w-0 md:grid-cols-[1fr_270px]">
-            <div className="relative min-h-[360px]" style={{ background: DEMO.preview.background }}>
-              <ComponentRenderer def={DEMO} values={values} />
-            </div>
-            <div className="max-h-[340px] min-h-0 overflow-y-auto bg-panel md:max-h-none">
-              <ControlsPanel def={DEMO_DIALS} values={values} onChange={(k: string, v: PropValue) => setValues((p) => ({ ...p, [k]: v }))} onReset={() => setValues(getDefaults(DEMO))} />
-            </div>
+    <>
+      <Split title="Try it on first" body="Every component comes with its own dials. These are wired to the card beside them, so go ahead and make a mess." href={`/components/${DEMO.id}`} cta="Open all the controls" flow="0.08 0.5">
+        <div className="grid overflow-hidden rounded-3xl border border-line bg-white md:grid-cols-[1fr_280px]">
+          <div className="relative min-h-[340px] md:min-h-[460px]" style={{ background: DEMO.preview.background }}>
+            <ComponentRenderer def={DEMO} values={values} />
           </div>
-        </StackCard>
-        <StackCard
-          index={1}
-          progress={scrollYProgress}
-          className="bg-sky text-ink"
-          title="Leave with the real thing"
-          body="Not a screenshot, not a dependency on us. This is the code for the card you just changed, with your settings already in it."
-          href="/docs#export"
-          cta="How exporting works"
-        >
-          <CodeDemo values={values} />
-        </StackCard>
-        <StackCard
-          index={2}
-          progress={scrollYProgress}
-          className="bg-lime text-ink"
-          title="Or just have a wander"
-          body="Behind the shop there is a gallery. Push the doors, stroll between the frames and stop at whatever moves you."
-          href="/explore"
-          cta="Walk the gallery"
-        >
-          <DoorDemo />
-        </StackCard>
-      </div>
-    </section>
+          <div className="max-h-[320px] overflow-y-auto md:max-h-[460px]">
+            <ControlsPanel def={DEMO_DIALS} values={values} onChange={(k: string, v: PropValue) => setValues((p) => ({ ...p, [k]: v }))} onReset={() => setValues(getDefaults(DEMO))} />
+          </div>
+        </div>
+      </Split>
+      <Split title="Leave with the real thing" body="Not a screenshot, and nothing that ties you to us. This is the code for the card you just changed." href="/docs#export" cta="How exporting works" flip flow="0.9 0.5">
+        <CodeDemo values={values} />
+      </Split>
+      <Split title="Or just have a wander" body="The gallery hangs our favourites on one long wall. Point at a frame and it comes to life." href="/explore" cta="Visit the gallery" flow="0.3 0.5">
+        <LiveThumbnail def={byId("wardrobe-rail")} className="aspect-[16/11] w-full rounded-3xl border border-line" />
+      </Split>
+    </>
   );
 }
 
-/* ============================== 5. AISLES ============================== */
+/* =============================== QUESTIONS =============================== */
 
-function AisleTile({ cat, index, progress }: { cat: { id: string; label: string; hero: ComponentDefinition; formats: string }; index: number; progress: MotionValue<number> }) {
-  const [hover, setHover] = useState(false);
-  const wide = useMediaQuery("(min-width: 1024px)", false);
-  const reduce = useReducedMotion();
-  const y = useTransform(progress, [0, 1], [index % 2 ? 130 : 40, 0]);
-  return (
-    <motion.div style={wide && !reduce ? { y } : undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <Link href={`/components?category=${cat.id}`} className="block">
-        <div className={cn("overflow-hidden rounded-[24px] p-[7%] transition-transform duration-300", TONE_CLASS[toneOf(cat.id)], hover && "-rotate-2 scale-[1.03]")}>
-          <LiveThumbnail def={cat.hero} active={hover} className={cn("aspect-[4/3] w-full rounded-[14px] transition-transform duration-300", hover && "rotate-2")} />
-        </div>
-        <div className="mt-4 flex items-baseline justify-between gap-3 px-1">
-          <span className="text-[16px] font-bold leading-tight tracking-[-0.03em] sm:text-[19px]">{cat.label}</span>
-        </div>
-        <p className="mt-1 px-1 text-[13.5px] text-muted sm:text-[15px]">{cat.formats}</p>
-      </Link>
-    </motion.div>
-  );
-}
-
-function Aisles() {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 90, damping: 24 });
-  const cats = useMemo(
-    () =>
-      CATEGORIES.map((c) => {
-        const items = BUILTIN_COMPONENTS.filter((d) => d.category === c.id).sort((a, b) => b.popularity - a.popularity);
-        const formats = ["React", "HTML", "Tailwind"].filter((f) => items.some((d) => formatLine(d).includes(f))).join(", ");
-        return { ...c, hero: items[0], formats };
-      }).filter((c) => c.hero),
-    [],
-  );
-  return (
-    <section ref={ref} className="overflow-x-clip px-4 pb-24 pt-10 md:px-8 md:pb-32 md:pt-16">
-      <div className="mx-auto max-w-[1440px]">
-        <h2 className="display mb-12 text-center text-[44px] md:mb-20 md:text-[76px]">Pick an aisle</h2>
-        <div className="grid grid-cols-2 gap-x-3.5 gap-y-8 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-14">
-          {cats.map((c, i) => (
-            <AisleTile key={c.id} cat={c} index={i} progress={progress} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ============================== 6. RECEIPT ============================== */
-
-const LINES: [string, string][] = [
-  ["Live previews", "Always on"],
-  ["Dials to turn", "Plenty"],
-  ["React, HTML, Tailwind", "Included"],
-  ["JSON and ZIP", "Included"],
-  ["Account needed", "No"],
+const QUESTIONS: [string, string][] = [
+  ["Do I need an account?", "No. There is nothing to sign up for. Your bag and every setting you change stay in this browser."],
+  ["What can I take a component home as?", "JSON and a ZIP for all of them, and React for everything we make. Many also come as plain HTML, and some as Tailwind. Each page lists what it offers."],
+  ["Do the settings I choose end up in the code?", "Yes. The export always carries the values you can see on screen, so what you copy matches what you made."],
+  ["Will it work on a phone?", "Yes. Previews run on phones and tablets, and anything you can point at with a mouse also answers to a tap."],
+  ["What happens if someone prefers less motion?", "Many of our moving scenes check for that setting and hold still. So does this site."],
 ];
-/** Bar widths for the barcode. Fixed, so server and client agree. */
-const BARS = [3, 1, 2, 1, 1, 4, 1, 2, 3, 1, 1, 2, 4, 1, 1, 3, 2, 1, 1, 1, 3, 1, 4, 2, 1, 1, 2, 3, 1, 2, 1, 4, 1, 1, 3];
 
-function Receipt() {
-  const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "center 48%"] });
-  const print = useSpring(scrollYProgress, { stiffness: 110, damping: 26 });
-  const y = useTransform(print, [0, 1], ["-94%", "0%"]);
+function Questions() {
   return (
-    <section ref={ref} className="overflow-hidden bg-stone px-4 py-24 md:px-8 md:py-32">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-14 lg:grid-cols-[1fr_440px] lg:gap-24">
-        <div>
-          <h2 className="display text-[44px] md:text-[76px]">Here is what you’re getting</h2>
-          <p className="mt-6 max-w-lg text-[17px] leading-8 text-muted md:text-[19px]">
-            Walk straight in. There is nothing to sign up for and nothing to install before you can play. Your bag and every setting you change stay in this browser, waiting for you.
-          </p>
-        </div>
-        <div className="mx-auto w-full max-w-[440px]">
-          {/* The printer slot */}
-          <div className="relative z-10 h-5 rounded-full bg-ink" />
-          <div className="-mt-2.5 overflow-hidden px-4 pb-6">
-            <motion.div style={reduce ? undefined : { y }} className="bg-white px-6 pb-12 pt-10 font-mono text-[14px] text-ink [clip-path:polygon(0_0,100%_0,100%_calc(100%-10px),95%_100%,90%_calc(100%-10px),85%_100%,80%_calc(100%-10px),75%_100%,70%_calc(100%-10px),65%_100%,60%_calc(100%-10px),55%_100%,50%_calc(100%-10px),45%_100%,40%_calc(100%-10px),35%_100%,30%_calc(100%-10px),25%_100%,20%_calc(100%-10px),15%_100%,10%_calc(100%-10px),5%_100%,0_calc(100%-10px))] sm:px-8 sm:text-[15px]">
-              <p className="text-center font-sans text-[26px] font-bold tracking-[-0.04em]">The UI Shop</p>
-              <p className="mt-1 text-center text-[#5d5f68]">theuishop.com</p>
-              <dl className="mt-7 border-y-[1.5px] border-dashed border-ink py-5">
-                {LINES.map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4 py-1.5">
-                    <dt>{k}</dt>
-                    <dd className="tabular-nums">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="flex justify-between py-5 text-[17px] font-bold">
-                <span>Total</span>
-                <span>Good times</span>
-              </div>
-              <svg viewBox="0 0 100 18" preserveAspectRatio="none" className="h-14 w-full" aria-hidden>
-                {BARS.map((w, i) => {
-                  const x = BARS.slice(0, i).reduce((n, b) => n + b + 1.05, 0);
-                  return <rect key={i} x={x} width={w} height="18" fill="#16171b" />;
-                })}
-              </svg>
-              <p className="mt-5 text-center">Returns welcome. Come back any time.</p>
-            </motion.div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ============================ 7. LAST ORDERS ============================ */
-
-function Fly({ progress, from, children }: { progress: MotionValue<number>; from: [number, number, number]; children: React.ReactNode }) {
-  const x = useTransform(progress, [0, 1], [from[0], 0]);
-  const y = useTransform(progress, [0, 1], [from[1], 0]);
-  const rotate = useTransform(progress, [0, 1], [from[2], 0]);
-  return <motion.g style={{ x, y, rotate }}>{children}</motion.g>;
-}
-
-/** The tag builds itself: letters fly in, then the cord threads through. */
-function LastOrders() {
-  const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const p = useSpring(scrollYProgress, { stiffness: 90, damping: 22 });
-  const letters = useTransform(p, (v) => (reduce ? 1 : Math.min(1, v / 0.55)));
-  const cord = useTransform(p, (v) => (reduce ? 1 : Math.min(1, Math.max(0, (v - 0.45) / 0.4))));
-  const cordOpacity = useTransform(cord, [0, 0.03], [0, 1]);
-  const spark = useTransform(p, (v) => (reduce ? 1 : Math.min(1, Math.max(0, (v - 0.82) / 0.13))));
-  const spin = useTransform(spark, [0, 1], [-120, 0]);
-  const thread = { pathLength: cord, opacity: cordOpacity };
-  return (
-    <section ref={ref} className="overflow-hidden bg-sky px-4 pb-24 text-ink md:pb-32">
-      <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-        <svg viewBox="10 -8 130 134" className="h-[300px] w-[300px] overflow-visible md:h-[420px] md:w-[420px]" aria-hidden>
-          <motion.path d="M78 45.6C52 43.5 33 20 30.5-6V-60" fill="none" stroke="#fff" strokeWidth="6.6" strokeLinecap="round" style={thread} />
-          <Fly progress={letters} from={[-190, 70, -70]}>
-            <path d={MARK.heel} fill="#0139af" />
-            <path d={MARK.u} fill="#0a5fe8" />
-            <circle cx="86" cy="51.4" r="6.6" fill="#0139af" />
-            <circle cx="86" cy="51.4" r="4.8" fill="#072a72" />
-          </Fly>
-          <Fly progress={letters} from={[200, 40, 80]}>
-            <path d={MARK.i} fill="#0a5fe8" />
-            <path d="M98.8 46v65" stroke="#0139af" strokeWidth="1.2" />
-          </Fly>
-          <motion.path d="M119-60V-6c-1.4 24-9.5 32.6-20 38.6-8 4.6-12.8 8-13 18.6" fill="none" stroke="#fff" strokeWidth="6.6" strokeLinecap="round" style={thread} />
-          {[
-            [138, 30, 1],
-            [14, 104, 0.7],
-            [146, 96, 0.55],
-          ].map(([x, y, s]) => (
-            <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
-              <motion.path d={MARK.spark} fill="#d7ff81" stroke="#16171b" strokeWidth="1.6" strokeLinejoin="round" style={{ scale: spark, rotate: spin }} />
-            </g>
+    <section className="settle px-4 md:px-8">
+      <div className="mx-auto max-w-[760px]">
+        <Heading title="Questions" />
+        <div data-flow="0.5 0.2" className="mt-10 rounded-3xl border border-line bg-white px-5 md:px-7">
+          {QUESTIONS.map(([q, a]) => (
+            <details key={q} className="group border-b border-line last:border-0">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[19px] font-medium tracking-[-0.03em] transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+                {q}
+                <svg viewBox="0 0 20 20" className="h-5 w-5 shrink-0 transition-transform duration-300 group-open:rotate-45" aria-hidden>
+                  <path d="M10 3v14M3 10h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </summary>
+              <p className="-mt-1 max-w-[58ch] pb-6 text-[17px] leading-7 text-muted">{a}</p>
+            </details>
           ))}
-        </svg>
-        <h2 className="display mt-12 text-[48px] md:text-[92px]">Go on, touch everything</h2>
-        <Link href="/components" className="slab mt-10 px-9 py-4 text-[19px]">
-          Browse the shop
-        </Link>
+        </div>
       </div>
     </section>
   );
 }
 
-/* ================================ PAGE ================================ */
+/* ================================ CLOSING ================================ */
+
+/** Where the ribbon ends up: it pours into one big block of the same colour. */
+function Closing() {
+  return (
+    <section className="px-3 md:px-5">
+      <div data-flow="0.5 0.35" className="rounded-[36px] bg-lime px-5 py-24 text-center text-ink md:rounded-[48px] md:py-36">
+        <h2 className="display mx-auto max-w-[1000px] text-[14vw] sm:text-[80px] lg:text-[120px]">
+          <Letters text="Go on, touch everything" />
+        </h2>
+        <div className="mt-9 flex flex-wrap justify-center gap-2.5">
+          <Link href="/components" className="pill pill-ink px-6 py-3 text-[17px]">
+            Browse components
+          </Link>
+          <Link href="/docs" className="pill pill-line !border-transparent px-6 py-3 text-[17px]">
+            Read the docs
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export function HomePage() {
+  const more = useMemo(() => CATEGORIES.filter((c) => BUILTIN_COMPONENTS.some((d) => d.category === c.id)), []);
+  const pipe = useRef<HTMLDivElement>(null);
   return (
-    <>
+    <div className="relative isolate overflow-x-clip">
+      <Ribbon />
       <Hero />
-      <Shelves />
-      <MovingBand />
-      <Stack />
-      <Aisles />
-      <Receipt />
-      <LastOrders />
-    </>
+      <div ref={pipe} className="px-4 md:px-8">
+        <div data-flow="0.5 0.45" className="mx-auto max-w-[1280px]">
+          <Pipeline />
+        </div>
+      </div>
+      <div className="space-y-28 pt-28 md:space-y-44 md:pt-44">
+        <div>
+          <Stacks />
+          <nav aria-label="Categories" className="mx-auto mt-14 flex max-w-4xl flex-wrap justify-center gap-x-7 gap-y-2 px-4">
+            {more.map((c) => (
+              <Link key={c.id} href={`/components?category=${c.id}`} className="py-1.5 text-[17px] font-medium tracking-[-0.02em] text-muted transition-colors hover:text-accent">
+                {c.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <Shelves />
+        <Splits />
+        <Questions />
+        <Closing />
+      </div>
+    </div>
   );
 }

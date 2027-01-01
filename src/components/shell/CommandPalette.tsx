@@ -79,7 +79,7 @@ export function CommandPalette() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97 }}
             transition={{ duration: 0.15 }}
-            className="w-full max-w-xl overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-[0_40px_90px_-30px_rgba(22,23,27,.6)]"
+            className="w-full max-w-xl overflow-hidden rounded-2xl border border-line-strong bg-panel"
           >
             <div className="flex items-center gap-3 border-b border-line px-4">
               <Search size={17} className="text-subtle" />

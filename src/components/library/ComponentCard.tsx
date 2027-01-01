@@ -199,9 +199,9 @@ export function SaveButton({ id, full, className }: { id: string; full?: boolean
         toast(now ? "In the bag" : "Put back on the shelf", { tone: now ? "success" : "default" });
       }}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-[1.5px] border-ink font-bold text-ink transition-[transform,background-color] hover:-rotate-3 active:scale-90",
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-full border font-medium text-ink transition-[transform,background-color,border-color] active:scale-90",
         full ? "h-9 px-4 text-sm" : "h-10 w-10",
-        saved ? "bg-lime" : "bg-white hover:bg-sky",
+        saved ? "border-lime bg-lime" : "border-line-strong bg-white hover:border-ink",
         className,
       )}
     >
@@ -236,26 +236,19 @@ export function ComponentCard({ def, index = 0, enter = false, eager = false }: 
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onClick={() => router.push(href)}
-      className={cn("group h-full min-w-0 cursor-pointer text-ink", enter && "card-in")}
+      className={cn("group h-full min-w-0 cursor-pointer text-fg", enter && "card-in")}
     >
-      <div
-        className={cn(
-          "flex h-full flex-col overflow-hidden rounded-[20px] border-[1.5px] bg-white transition-[transform,box-shadow,border-color] duration-200",
-          hover ? "-translate-y-2 border-ink shadow-[0_8px_0_-0.5px_var(--lime),0_8px_0_1px_var(--ink)]" : "border-[#cfcfca]",
-        )}
-      >
-        <LiveThumbnail def={def} active={hover} eager={eager} className="aspect-[16/11] w-full border-b border-[#dcdcd7]" />
-        <div className="flex flex-1 items-center gap-3 px-4 py-3.5">
-          <div className="min-w-0 flex-1">
-            <Link href={href} onClick={(e) => e.stopPropagation()} className="block truncate text-[16px] font-bold tracking-[-0.02em]">
-              {def.name}
-            </Link>
-            <p className="mt-0.5 truncate text-[13.5px] text-[#5d5f68]">
-              {kindLine(def)}
-            </p>
-          </div>
-          <SaveButton id={def.id} />
+      <div className={cn("overflow-hidden rounded-2xl border transition-colors duration-200", hover ? "border-cobalt" : "border-line")}>
+        <LiveThumbnail def={def} active={hover} eager={eager} className="aspect-[16/11] w-full" />
+      </div>
+      <div className="flex items-center gap-3 px-0.5 pt-3">
+        <div className="min-w-0 flex-1">
+          <Link href={href} onClick={(e) => e.stopPropagation()} className="block truncate text-[17px] font-bold tracking-[-0.03em]">
+            {def.name}
+          </Link>
+          <p className="mt-0.5 truncate text-[14px] text-muted">{kindLine(def)}</p>
         </div>
+        <SaveButton id={def.id} />
       </div>
     </article>
   );

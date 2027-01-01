@@ -11,13 +11,13 @@ import { CATEGORIES } from "@/lib/model";
 import { LiveThumbnail } from "../library/ComponentCard";
 import { cn } from "../ui";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
-import { NAV, openCommandPalette, TONE_CLASS, toneOf } from "./nav";
+import { NAV, openCommandPalette } from "./nav";
 
 export function Avatar({ size = 32 }: { size?: number }) {
   const profile = useStore((s) => s.profile);
   return (
     <span
-      className="grid place-items-center rounded-full border-[1.5px] border-ink font-bold text-ink"
+      className="grid place-items-center rounded-full font-bold text-ink"
       style={{ width: size, height: size, fontSize: size * 0.42, background: `hsl(${profile.hue} 90% 82%)` }}
       aria-hidden
     >
@@ -44,7 +44,7 @@ function ProfileMenu() {
   const item = "block w-full rounded-lg px-3 py-2 text-left text-sm text-muted hover:bg-mist hover:text-fg";
   return (
     <div className="relative" ref={ref}>
-      <button aria-label="Profile menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="grid h-11 w-11 place-items-center rounded-full transition-transform hover:-rotate-6">
+      <button aria-label="Profile menu" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="grid h-11 w-11 place-items-center rounded-full hover:bg-mist">
         <Avatar />
       </button>
       <AnimatePresence>
@@ -54,7 +54,7 @@ function ProfileMenu() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-12 z-50 w-60 rounded-2xl border-[1.5px] border-ink bg-panel p-2 shadow-[0_6px_0_-0.5px_var(--mist),0_6px_0_1px_var(--ink)]"
+            className="absolute right-0 top-12 z-50 w-60 rounded-2xl border border-line-strong bg-panel p-2"
           >
             <div className="border-b border-line px-3 pb-3 pt-1.5">
               <p className="truncate text-sm font-bold">{profile.name}</p>
@@ -96,7 +96,7 @@ function Bag() {
       <motion.span key={count} initial={count ? { y: -7, rotate: -12 } : false} animate={{ y: 0, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 11 }}>
         <ShoppingBag size={21} strokeWidth={1.9} />
       </motion.span>
-      {count > 0 && <span className="absolute right-1 top-1 grid h-[19px] min-w-[19px] place-items-center rounded-full border-[1.5px] border-ink bg-lime px-1 text-[10.5px] font-bold leading-none text-ink">{count}</span>}
+      {count > 0 && <span className="absolute right-1 top-1 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-cobalt px-1 text-[10.5px] font-bold leading-none text-white">{count}</span>}
     </Link>
   );
 }
@@ -119,36 +119,33 @@ function BrowsePanel({ onNavigate }: { onNavigate: () => void }) {
   const [active, setActive] = useState("3d");
   const shown = cats.find((c) => c.id === active) ?? cats[0];
   return (
-    <div className="mx-auto grid w-full max-w-[1440px] grid-cols-[1.35fr_1fr] gap-4 px-6 pb-7 pt-3">
-      <div className="grid grid-cols-4 grid-rows-[1fr_1fr_auto] gap-3">
-        {cats.map((c, i) => (
-          <motion.div key={c.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.025, type: "spring", stiffness: 320, damping: 24 }}>
+    <div className="grid grid-cols-[1fr_1.05fr] gap-3 p-3">
+      <ul className="p-2">
+        {cats.map((c) => (
+          <li key={c.id}>
             <Link
               href={`/components?category=${c.id}`}
               onClick={onNavigate}
               onMouseEnter={() => setActive(c.id)}
               onFocus={() => setActive(c.id)}
-              className={cn(
-                "flex h-full min-h-[118px] flex-col justify-end rounded-[18px] border-[1.5px] p-4 transition-[transform,border-color] duration-200",
-                TONE_CLASS[toneOf(c.id)],
-                active === c.id ? "-translate-y-1 border-ink" : "border-transparent",
-              )}
+              className={cn("block rounded-xl px-3.5 py-2.5 text-[17px] font-medium tracking-[-0.03em] transition-colors", active === c.id ? "bg-mist text-fg" : "text-muted")}
             >
-              <span className="text-[18px] font-bold leading-[1.1] tracking-[-0.03em]">{c.label}</span>
+              {c.label}
             </Link>
-          </motion.div>
+          </li>
         ))}
-        <Link href="/components" onClick={onNavigate} className="col-span-4 flex items-center justify-between rounded-[18px] border border-line-strong bg-panel px-5 py-4 text-[15px] font-bold transition-colors hover:border-ink hover:bg-mist">
-          See all components
-          <span className="font-normal text-muted">Everything in one long aisle</span>
-        </Link>
-      </div>
+        <li className="mt-1 border-t border-line pt-1">
+          <Link href="/components" onClick={onNavigate} className="block rounded-xl px-3.5 py-2.5 text-[17px] font-medium tracking-[-0.03em] text-accent transition-colors hover:bg-mist">
+            See all components
+          </Link>
+        </li>
+      </ul>
       {shown?.hero && (
-        <Link href={`/components/${shown.hero.id}`} onClick={onNavigate} className="flex flex-col overflow-hidden rounded-[18px] border border-line-strong bg-panel transition-colors hover:border-ink">
+        <Link href={`/components/${shown.hero.id}`} onClick={onNavigate} className="flex flex-col overflow-hidden rounded-2xl bg-mist">
           <LiveThumbnail key={shown.hero.id} def={shown.hero} active className="min-h-0 flex-1" />
-          <span className="flex items-baseline justify-between gap-4 px-5 py-4">
-            <span className="text-[15px] font-bold">{shown.hero.name}</span>
-            <span className="text-sm text-muted">{shown.label}</span>
+          <span className="flex items-baseline justify-between gap-4 px-4 py-3 text-[15px]">
+            <span className="font-bold">{shown.hero.name}</span>
+            <span className="text-muted">{shown.label}</span>
           </span>
         </Link>
       )}
@@ -186,18 +183,18 @@ function MobileMenu({ onClose, isActive }: { onClose: () => void; isActive: (hre
           <X size={22} />
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-2.5 px-4 pt-2">
+      <div className="grid grid-cols-2 gap-2 px-4 pt-2">
         {cats.map((c, i) => (
           <motion.div key={c.id} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.03 }}>
-            <Link href={`/components?category=${c.id}`} onClick={onClose} className={cn("flex h-[84px] flex-col justify-end rounded-2xl p-3.5", TONE_CLASS[toneOf(c.id)])}>
-              <span className="text-[16px] font-bold leading-[1.1] tracking-[-0.02em]">{c.label}</span>
+            <Link href={`/components?category=${c.id}`} onClick={onClose} className="flex h-[76px] flex-col justify-end rounded-2xl bg-mist p-3.5">
+              <span className="text-[16px] font-medium leading-[1.1] tracking-[-0.03em]">{c.label}</span>
             </Link>
           </motion.div>
         ))}
       </div>
       <div className="mt-4 flex flex-col px-4 pb-10">
         {[{ href: "/components", label: "All components" }, ...NAV, { href: "/saved", label: "Your bag" }, { href: "/profile", label: "Profile" }].map((n) => (
-          <Link key={n.href} href={n.href} onClick={onClose} aria-current={isActive(n.href) ? "page" : undefined} className={cn("border-b border-line py-3.5 text-2xl font-bold tracking-[-0.035em]", isActive(n.href) && "text-accent")}>
+          <Link key={n.href} href={n.href} onClick={onClose} aria-current={isActive(n.href) ? "page" : undefined} className={cn("border-b border-line py-3.5 text-2xl font-bold tracking-[-0.04em]", isActive(n.href) && "text-accent")}>
             {n.label}
           </Link>
         ))}
@@ -239,11 +236,19 @@ export function TopNav() {
     clearTimeout(closeTimer.current);
     closeTimer.current = setTimeout(() => setBrowse(open), open ? 90 : 220);
   };
-  const link = "relative rounded-full px-3.5 py-2 text-[15px] font-semibold transition-colors";
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 6);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  const link = "rounded-full px-3.5 py-2 text-[16px] font-medium tracking-[-0.02em] transition-colors";
 
   return (
-    <header ref={header} className="sticky top-0 z-40 w-full border-b border-line bg-paper">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-5 px-4 md:px-6">
+    <header ref={header} className="sticky top-0 z-40 w-full bg-paper">
+      <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-full h-px bg-line transition-opacity duration-200", scrolled ? "opacity-100" : "opacity-0")} />
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-5 px-4 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]">
         <Logo />
         <nav className="hidden items-center lg:flex" aria-label="Main">
           <button
@@ -256,27 +261,27 @@ export function TopNav() {
               clearTimeout(closeTimer.current);
               setBrowse((b) => (e.detail === 0 || (e.nativeEvent as PointerEvent).pointerType !== "mouse" ? !b : true));
             }}
-            className={cn(link, browse || isActive("/components") ? "bg-ink text-paper" : "text-muted hover:text-fg")}
+            className={cn(link, browse || isActive("/components") ? "text-fg" : "text-muted hover:text-fg")}
           >
-            Browse
+            Components
           </button>
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn(link, isActive(n.href) && !browse ? "bg-ink text-paper" : "text-muted hover:text-fg")}>
+            <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined} className={cn(link, isActive(n.href) && !browse ? "text-fg" : "text-muted hover:text-fg")}>
               {n.label}
             </Link>
           ))}
-          <button onClick={openCommandPalette} aria-label="Search (press slash)" title="Search ( / )" className="ml-1 grid h-10 w-10 place-items-center rounded-full text-muted transition-colors hover:bg-mist hover:text-fg">
-            <Search size={19} />
-          </button>
         </nav>
         <div className="ml-auto flex items-center gap-0.5">
-          <button onClick={openCommandPalette} aria-label="Search" className="grid h-11 w-11 place-items-center rounded-full hover:bg-mist lg:hidden">
+          <button onClick={openCommandPalette} aria-label="Search" title="Search ( / )" className="grid h-11 w-11 place-items-center rounded-full hover:bg-mist">
             <Search size={20} />
           </button>
           <div className="hidden sm:block">
             <ProfileMenu />
           </div>
           <Bag />
+          <Link href="/components" className="pill ml-2.5 hidden !min-h-10 px-4.5 text-[15px] lg:inline-flex">
+            Browse all
+          </Link>
           <button aria-label="Open menu" aria-expanded={mobile} onClick={() => setMobile(true)} className="grid h-11 w-11 place-items-center rounded-full hover:bg-mist lg:hidden">
             <Menu size={22} />
           </button>
@@ -293,7 +298,7 @@ export function TopNav() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.18 }}
-            className="absolute inset-x-0 top-full hidden border-b border-ink bg-paper shadow-[0_40px_60px_-40px_rgba(22,23,27,.45)] lg:block"
+            className="absolute left-1/2 top-[60px] hidden w-[760px] -translate-x-1/2 rounded-3xl border border-line-strong bg-paper lg:block"
           >
             <BrowsePanel onNavigate={() => setBrowse(false)} />
           </motion.div>

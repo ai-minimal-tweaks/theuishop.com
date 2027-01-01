@@ -31,7 +31,7 @@ export function ProfilePage() {
             { label: "In your bag", value: saved.length, href: "/saved" },
             { label: "Made by you", value: userComponents.length, href: "#mine" },
           ].map((s) => (
-            <Link key={s.label} href={s.href} className="rounded-[20px] bg-lime px-6 py-4 text-ink transition-transform hover:-rotate-2">
+            <Link key={s.label} href={s.href} className="rounded-[20px] bg-lime px-6 py-4 text-ink transition-colors hover:bg-sky">
               <p className="text-3xl font-bold">{s.value}</p>
               <p className="text-[14px]">{s.label}</p>
             </Link>
@@ -40,7 +40,7 @@ export function ProfilePage() {
       </section>
 
       <section id="mine" className="scroll-mt-24">
-        <h2 className="mb-4 text-xl font-bold tracking-[-0.035em]">Your components</h2>
+        <h2 className="mb-4 text-xl font-bold tracking-[-0.04em]">Your components</h2>
         {userComponents.length ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {userComponents.map((d, i) => (
@@ -53,7 +53,7 @@ export function ProfilePage() {
       </section>
 
       <section id="settings" className="scroll-mt-24 rounded-2xl border border-line bg-panel p-6">
-        <h2 className="mb-1 text-xl font-bold tracking-[-0.035em]">Settings</h2>
+        <h2 className="mb-1 text-xl font-bold tracking-[-0.04em]">Settings</h2>
         <p className="mb-6 text-sm text-muted">Everything is stored locally in this browser. Back it up or move it with a workspace export.</p>
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Display name">

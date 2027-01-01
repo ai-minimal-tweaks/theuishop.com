@@ -17,7 +17,7 @@ function BagRow({ def, tuned }: { def: ComponentDefinition; tuned: boolean }) {
         <LiveThumbnail def={def} active={hover} className="aspect-[16/11] w-full" />
       </Link>
       <div className="min-w-0 flex-1">
-        <Link href={`/components/${def.id}`} className="block truncate text-xl font-bold tracking-[-0.03em] hover:text-accent md:text-2xl">
+        <Link href={`/components/${def.id}`} className="block truncate text-xl font-bold tracking-[-0.04em] hover:text-accent md:text-2xl">
           {def.name}
         </Link>
         <p className="mt-1 text-[15px] text-muted">{formatLine(def)}</p>
@@ -79,7 +79,7 @@ export function SavedPage() {
                 {items.length} thing{items.length === 1 ? "" : "s"}, ready to go
               </p>
               <p className="mt-4 text-[16px] leading-7">One ZIP with a folder for each component: every format it comes in, your settings, and a short README.</p>
-              <button onClick={checkout} disabled={packing} className="slab slab-white mt-7 w-full px-6 py-4 text-[17px] disabled:opacity-60">
+              <button onClick={checkout} disabled={packing} className="pill pill-line mt-7 w-full px-6 py-4 text-[17px] disabled:opacity-60">
                 {packing ? "Packing your bag" : "Download everything"}
               </button>
             </aside>
@@ -88,7 +88,7 @@ export function SavedPage() {
           <div className="mt-8 rounded-[28px] bg-sky p-7 text-ink md:p-12">
             <p className="display max-w-xl text-4xl md:text-6xl">It’s feeling a little light</p>
             <p className="mt-5 max-w-md text-[17px] leading-8">Press the plus on any component and it lands in here. When you are done, download the lot in one go.</p>
-            <Link href="/components" className="slab mt-8 px-7 py-3.5 text-[17px]">
+            <Link href="/components" className="pill mt-8 px-7 py-3.5 text-[17px]">
               Go and fill it
             </Link>
           </div>

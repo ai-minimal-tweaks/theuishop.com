@@ -42,16 +42,6 @@ function run() {
   plan(job.canvas ? SCENE_GAP : GAP);
 }
 
-/** Keeps previews waiting while something more important starts, for `ms` at most. Returns a way to let them go early. */
-export function holdStage(ms: number) {
-  watch();
-  calmAt = Math.max(calmAt, performance.now() + ms);
-  return () => {
-    calmAt = performance.now() + QUIET;
-    plan(0);
-  };
-}
-
 /** Asks for a place on stage. Call the returned function to give it back. */
 export function takeTurn(job: Job) {
   watch();

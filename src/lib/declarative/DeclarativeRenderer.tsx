@@ -1,6 +1,6 @@
 "use client";
 import { createElement, useState, type CSSProperties } from "react";
-import type { DeclarativeNode, PropValues } from "../schema";
+import type { DeclarativeNode, PropValues } from "../model";
 import { evalWhen, interpolate, listItems, resolveStyle, safeSrc, TAGS } from "./interpolate";
 
 /**

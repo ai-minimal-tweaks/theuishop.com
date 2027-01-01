@@ -8,7 +8,7 @@ import { CATEGORIES, ComponentDefinition, getDefaults, type CategoryId, type Pro
 import { buildDefinition, detectKind, parseHtml, parseJson, parseReact, type ImportSource, type ParsedImport } from "@/lib/import";
 import { SAMPLES } from "@/lib/import/samples";
 import { actions, toast } from "@/lib/store";
-import { downloadText } from "@/lib/export";
+import { downloadText } from "@/lib/export/download";
 import { PropEditor } from "./PropEditor";
 import { ComponentRenderer } from "../library/ComponentRenderer";
 import { CodeBlock, CodeEditor } from "../ui/Code";

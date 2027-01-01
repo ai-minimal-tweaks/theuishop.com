@@ -1,4 +1,4 @@
-import type { PropControl, PropValues } from "../schema";
+import type { PropControl, PropValues } from "../model";
 
 /**
  * Builds the HTML document for an isolated sandbox iframe.

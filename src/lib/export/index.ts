@@ -1,9 +1,11 @@
 import type { ComponentType } from "react";
 import type JSZipType from "jszip";
-import { SHOWCASE_MODULES, SHOWCASE_SOURCES } from "@/showcase/sources.generated";
-import { SCHEMA_VERSION, type ComponentDefinition, type ExportFormat, type PropValues, withValues } from "../schema";
+import { SHOWCASE_LOADERS } from "@/showcase/sources.generated";
+import { SCHEMA_VERSION, type ComponentDefinition, type PropValues } from "../model";
 import { declarativeToHtml, declarativeToReact, declarativeToTailwind } from "./declarative";
-import { FILL_STATIC, HTML_TEMPLATES, STATIC_MARKUP_COMPONENTS } from "./templates";
+import { availableFormats, FILL_STATIC, STATIC_MARKUP_COMPONENTS, type HtmlKey } from "./formats";
+import { exportJson } from "./json";
+import { HTML_TEMPLATES } from "./templates";
 import { htmlDocument, pascal } from "./util";
 
 const STATIC_LOADERS: Record<string, () => Promise<{ default: ComponentType<Record<string, unknown>> }>> = {
@@ -17,41 +19,6 @@ const STATIC_LOADERS: Record<string, () => Promise<{ default: ComponentType<Reco
 
 export type CodeFile = { filename: string; language: "tsx" | "html" | "css" | "json" | "js" | "ts" | "bash" | "md"; code: string };
 export type ExportResult = { files: CodeFile[]; notes?: string[] };
-
-/** Which exporters truly work for this component (never advertise more). */
-export function supportedFormats(def: ComponentDefinition): ExportFormat[] {
-  const r = def.render;
-  const out: ExportFormat[] = ["json"];
-  if (r.kind === "declarative") out.push("react", "html", "tailwind");
-  if (r.kind === "registered") {
-    if (SHOWCASE_SOURCES[r.componentKey]) out.push("react");
-    if (HTML_TEMPLATES[r.componentKey] || STATIC_MARKUP_COMPONENTS.has(r.componentKey)) out.push("html");
-  }
-  if (r.kind === "sandbox") {
-    if (r.runtime === "react") out.push("react");
-    if (r.runtime === "html") out.push("html");
-  }
-  out.push("zip");
-  return out;
-}
-
-export function availableFormats(def: ComponentDefinition): ExportFormat[] {
-  const declared = new Set<ExportFormat>([...def.export.formats, "json", "zip"]);
-  return supportedFormats(def).filter((f) => declared.has(f));
-}
-
-export const FORMAT_LABEL: Record<ExportFormat, string> = { json: "JSON", react: "React", html: "HTML/CSS", tailwind: "Tailwind", zip: "ZIP" };
-
-/* --------------------------------- JSON --------------------------------- */
-
-export function exportJson(def: ComponentDefinition, values: PropValues): string {
-  const withVals = withValues(def, values);
-  return JSON.stringify(
-    { $schema: `https://theuishop.com/schema/component/${SCHEMA_VERSION}.json`, ...withVals, exportedAt: new Date().toISOString() },
-    null,
-    2,
-  );
-}
 
 /* --------------------------------- React -------------------------------- */
 
@@ -76,7 +43,7 @@ ${props}
 `;
 }
 
-export function exportReact(def: ComponentDefinition, values: PropValues): ExportResult {
+export async function exportReact(def: ComponentDefinition, values: PropValues): Promise<ExportResult> {
   const r = def.render;
   const deps = def.dependencies.filter((d) => d.name !== "react");
   const install: CodeFile = {
@@ -85,14 +52,12 @@ export function exportReact(def: ComponentDefinition, values: PropValues): Expor
     code: deps.length ? `npm install ${deps.map((d) => `${d.name}@${d.version}`).join(" ")}\n` : `# No extra dependencies, only React ${def.dependencies.find((d) => d.name === "react")?.version ?? "^19"}\n`,
   };
   if (r.kind === "registered") {
-    const source = SHOWCASE_SOURCES[r.componentKey];
-    if (!source) throw new Error("React source unavailable for this component");
+    const own = await SHOWCASE_LOADERS[r.componentKey]?.();
+    if (!own) throw new Error("React source unavailable for this component");
     return {
       files: [
-        { filename: `${r.componentKey}.tsx`, language: "tsx", code: source },
-        ...Object.entries(SHOWCASE_MODULES)
-          .filter(([name]) => source.includes(`from "./${name}"`))
-          .map(([name, code]) => ({ filename: `${name}.ts`, language: "ts" as const, code })),
+        { filename: `${r.componentKey}.tsx`, language: "tsx", code: own.SOURCE },
+        ...Object.entries(own.MODULES).map(([name, code]) => ({ filename: `${name}.ts`, language: "ts" as const, code })),
         { filename: "Example.tsx", language: "tsx", code: usage(r.componentKey, r.componentKey, values) },
         install,
       ],
@@ -134,8 +99,9 @@ export async function exportHtml(def: ComponentDefinition, values: PropValues): 
   }
   if (r.kind === "registered") {
     const key = r.componentKey;
-    if (HTML_TEMPLATES[key]) {
-      const p = HTML_TEMPLATES[key](values as Record<string, unknown>);
+    const template = HTML_TEMPLATES[key as HtmlKey];
+    if (template) {
+      const p = template(values as Record<string, unknown>, (await SHOWCASE_LOADERS[key]())?.ENGINE ?? "");
       const body = p.fill ? p.body : `<div class="shop-stage">\n  ${p.body}\n</div>`;
       const doc = htmlDocument(def.name, body, p.css ?? "", p.js ?? "", bg);
       return {
@@ -203,7 +169,7 @@ async function addToZip(zip: JSZipType, def: ComponentDefinition, values: PropVa
   const formats = availableFormats(def);
   const root = zip.folder(def.id)!;
   root.file("component.json", exportJson(def, values));
-  if (formats.includes("react")) exportReact(def, values).files.forEach((f) => root.file(`react/${f.filename}`, f.code));
+  if (formats.includes("react")) (await exportReact(def, values)).files.forEach((f) => root.file(`react/${f.filename}`, f.code));
   if (formats.includes("html")) (await exportHtml(def, values)).files.forEach((f) => root.file(`html/${f.filename}`, f.code));
   if (formats.includes("tailwind")) exportTailwind(def, values).files.forEach((f) => root.file(`tailwind/${f.filename}`, f.code));
   def.originalSource?.forEach((s, i) => root.file(`source/${s.filename ?? `original-${i}.${s.language}`}`, s.code));
@@ -225,19 +191,4 @@ ${formats.includes("react") ? "- `react/`: React implementation and usage exampl
 ${def.dependencies.map((d) => `- ${d.name}@${d.version}`).join("\n") || "- none"}
 `,
   );
-}
-
-export function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
-export function downloadText(text: string, filename: string, type = "text/plain") {
-  downloadBlob(new Blob([text], { type }), filename);
 }

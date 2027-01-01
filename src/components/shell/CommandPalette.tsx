@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, CornerDownLeft, FileText, Layers, Search } from "lucide-react";
 import { useComponents } from "@/lib/registry";
-import { categoryLabel } from "@/lib/schema";
+import { categoryLabel } from "@/lib/model";
 import { PAGES, OPEN_COMMAND_EVENT as EVENT } from "./nav";
 import { Kbd } from "../ui";
 import { useFocusTrap } from "@/hooks/useFocusTrap";

@@ -1,9 +1,10 @@
 /**
  * Hand-written, dependency-free HTML/CSS/JS exporters for code-backed
  * components that need runtime JavaScript. Each returns a body fragment,
- * CSS and JS that are assembled into a self-contained HTML document.
+ * CSS and JS that are assembled into a self-contained HTML document. `engine`
+ * is the component's own framework-free code, for those that have it.
  */
-import { SHOWCASE_ENGINES } from "@/showcase/sources.generated";
+import type { HtmlKey } from "./formats";
 import { escHtml } from "./util";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -12,7 +13,7 @@ export type HtmlParts = { body: string; css?: string; js?: string; fill?: boolea
 
 const j = (v: unknown) => JSON.stringify(v);
 
-export const HTML_TEMPLATES: Record<string, (v: V) => HtmlParts> = {
+export const HTML_TEMPLATES: Record<HtmlKey, (v: V, engine: string) => HtmlParts> = {
   BlurText: (v) => {
     const parts: string[] = v.splitBy === "words" ? String(v.text).split(" ") : Array.from(String(v.text));
     const off = v.direction === "top" ? -24 : 24;
@@ -197,60 +198,60 @@ export const HTML_TEMPLATES: Record<string, (v: V) => HtmlParts> = {
       js: `document.querySelectorAll('.tgl-track').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true')));`,
     };
   },
-  WardrobeRail: (v) => ({
+  WardrobeRail: (v, engine) => ({
     fill: true,
     body: `<div class="wardrobe-rail" role="group" aria-label="Clothes rail"></div>`,
     css: `.wardrobe-rail{position:relative;width:100%;height:100vh;overflow:hidden}`,
     // "<" is escaped so that text such as "</script>" cannot end the inline script.
-    js: `${SHOWCASE_ENGINES.WardrobeRail}
+    js: `${engine}
 mountWardrobeRail(document.querySelector('.wardrobe-rail'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
   }),
-  ZeroGravity: (v) => ({
+  ZeroGravity: (v, engine) => ({
     fill: true,
     body: `<canvas class="zero-gravity" tabindex="0" role="img" aria-label="A person floats in mid-air. Drag or use the left and right arrow keys to turn them."></canvas>`,
     css: `.zero-gravity{display:block;width:100%;height:100vh;cursor:grab;touch-action:pan-y}`,
     // "<" is escaped so that text such as "</script>" cannot end the inline script.
-    js: `${SHOWCASE_ENGINES.ZeroGravity}
+    js: `${engine}
 mountZeroGravity(document.querySelector('.zero-gravity'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
   }),
-  KoiPond: (v) => ({
+  KoiPond: (v, engine) => ({
     fill: true,
     body: `<div class="koi-pond"></div>`,
     css: `.koi-pond{position:relative;width:100%;height:100vh;overflow:hidden}`,
     // "<" is escaped so that text such as "</script>" cannot end the inline script.
-    js: `${SHOWCASE_ENGINES.KoiPond}
+    js: `${engine}
 mountKoiPond(document.querySelector('.koi-pond'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
   }),
-  LiquidShowcase: (v) => ({
+  LiquidShowcase: (v, engine) => ({
     fill: true,
     body: `<div class="liquid-showcase"></div>`,
     css: `.liquid-showcase{position:relative;width:100%;height:100vh;overflow:hidden}`,
     // "<" is escaped so that text such as "</script>" cannot end the inline script.
-    js: `${SHOWCASE_ENGINES.LiquidShowcase}
+    js: `${engine}
 mountLiquidShowcase(document.querySelector('.liquid-showcase'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
   }),
-  PartyNeon: (v) => ({
+  PartyNeon: (v, engine) => ({
     fill: true,
     body: `<div class="party-neon"></div>`,
     css: `.party-neon{position:relative;width:100%;height:100vh;overflow:hidden}`,
     // "<" is escaped so that text such as "</script>" cannot end the inline script.
-    js: `${SHOWCASE_ENGINES.PartyNeon}
+    js: `${engine}
 mountPartyNeon(document.querySelector('.party-neon'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
   }),
-  HorizonGlyphs: (v) => ({
+  HorizonGlyphs: (v, engine) => ({
     fill: true,
     body: `<canvas class="horizon-glyphs" aria-hidden="true"></canvas>`,
     css: `.horizon-glyphs{position:relative;display:block;width:100%;height:100vh;background:#020204}`,
     // "<" is escaped so that text such as "</script>" cannot end the inline script.
-    js: `${SHOWCASE_ENGINES.HorizonGlyphs}
+    js: `${engine}
 mountHorizonGlyphs(document.querySelector('.horizon-glyphs'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
   }),
-  GlassCarousel: (v) => ({
+  GlassCarousel: (v, engine) => ({
     fill: true,
     body: `<canvas class="glass-carousel" tabindex="0" role="img" aria-label="Carousel of nine illustrated cards on a diagonal. Use the left and right arrow keys to move."></canvas>`,
     css: `.glass-carousel{display:block;width:100%;height:100vh;cursor:grab;touch-action:pan-y}`,
     // "<" is escaped so that text such as "</script>" cannot end the inline script.
-    js: `${SHOWCASE_ENGINES.GlassCarousel}
+    js: `${engine}
 mountGlassCarousel(document.querySelector('.glass-carousel'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
   }),
   Carousel3D: (v) => ({
@@ -271,5 +272,3 @@ mountGlassCarousel(document.querySelector('.glass-carousel'), ${JSON.stringify(v
 };
 
 /** CSS-only components whose React render is fully static and self-contained. */
-export const STATIC_MARKUP_COMPONENTS = new Set(["GradientText", "Aurora", "Beams", "MeshGradient", "ShimmerButton", "OrbitLoader"]);
-export const FILL_STATIC = new Set(["Aurora", "Beams", "MeshGradient"]);

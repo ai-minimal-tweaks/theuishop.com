@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { useComponents } from "@/lib/registry";
 import { useStore } from "@/lib/store";
-import { CATEGORIES, categoryLabel, type ComponentDefinition } from "@/lib/schema";
+import { CATEGORIES, categoryLabel, type ComponentDefinition } from "@/lib/model";
 import { LiveThumbnail } from "./ComponentCard";
 import { cn } from "../ui";
 

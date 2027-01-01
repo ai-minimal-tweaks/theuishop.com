@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
+import "@/lib/registry/validate";
 import { Suspense } from "react";
 import { TopNav } from "@/components/shell/TopNav";
 import { Footer } from "@/components/shell/Footer";
@@ -11,7 +12,7 @@ import { Toaster } from "@/components/ui/Toaster";
 const shop = Schibsted_Grotesk({ variable: "--font-shop", subsets: ["latin"] });
 /* Geist stays available as a typeface option inside the components themselves. */
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], preload: false });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], preload: false });
 
 const TITLE = "The UI Shop: animated components you can try before you copy";
 const DESCRIPTION = "A shop for interface motion. Pick up any component, play with every setting while it runs, then take it home as React, HTML, Tailwind or JSON.";

@@ -1,6 +1,6 @@
 "use client";
 import { RotateCcw } from "lucide-react";
-import type { PropControl, PropValue, SpacingValue, TypographyValue } from "@/lib/schema";
+import type { PropControl, PropValue, SpacingValue, TypographyValue } from "@/lib/model";
 import { cn, Input, Segmented, Select, Textarea } from "../ui";
 
 const FONT_FAMILIES = [

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { motion } from "motion/react";
-import type { ComponentDefinition, ExportFormat, PropValues } from "@/lib/schema";
-import { SOURCE_LABELS, categoryLabel, getDefaults } from "@/lib/schema";
+import type { ComponentDefinition, ExportFormat, PropValues } from "@/lib/model";
+import { SOURCE_LABELS, categoryLabel, getDefaults } from "@/lib/model";
 import { actions, toast, useStore } from "@/lib/store";
-import { availableFormats } from "@/lib/export";
-import { HEAVY_COMPONENTS } from "@/lib/registry/implementations";
+import { availableFormats } from "@/lib/export/formats";
+import { CANVAS_COMPONENTS, HEAVY_COMPONENTS } from "@/lib/registry/implementations";
+import { POSTER_IDS } from "@/showcase/sources.generated";
 import { ComponentRenderer, isFill } from "./ComponentRenderer";
+import { takeTurn, whenCalm } from "./stage";
 import { cn } from "../ui";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
@@ -41,15 +42,9 @@ const THUMB: Record<string, { zoom?: number; values?: PropValues }> = {
   "corner-shop": { zoom: 1.5 },
 };
 
-/** Pictures shown for the heaviest scenes until someone points at them. */
-const POSTERS: Record<string, string> = { "corner-shop": "/posters/corner-shop.webp", "cheering-crowd": "/posters/cheering-crowd.webp" };
-
-/** Previews start one after another, so a row of WebGL pieces never lands in a single frame. */
-const START_GAP = 110;
-let nextStart = 0;
-
 /**
- * Live, scaled-down render of a component. It only mounts while visible.
+ * Scaled-down render of a component. A still picture shows at once; the real
+ * thing takes over when the page is at rest, or as soon as it is pointed at.
  * While hovered (or when `active`), it accepts pointer input and replays
  * its entrance animation so every preset shows itself off on hover.
  */
@@ -58,50 +53,67 @@ export function LiveThumbnail({
   values,
   className,
   active,
+  eager,
 }: {
   def: ComponentDefinition;
   values?: PropValues;
   className?: string;
   /** Controlled hover state; falls back to the thumbnail's own hover. */
   active?: boolean;
+  /** Fetch the picture right away: for the first few cards on a page. */
+  eager?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [woken, setWoken] = useState(false);
   const [box, setBox] = useState({ scale: 0.5, width: def.preview.width, height: def.preview.height });
   const [ownHover, setOwnHover] = useState(false);
   const [replay, setReplay] = useState(0);
   const hovered = active ?? ownHover;
   const fill = isFill(def);
-  const poster = POSTERS[def.id];
+  const key = def.render.kind === "registered" ? def.render.componentKey : "";
+  const heavy = HEAVY_COMPONENTS.has(key);
+  const canvas = CANVAS_COMPONENTS.has(key);
+  const poster = !values && POSTER_IDS.has(def.id) ? `/posters/${def.id}.webp` : null;
   const touch = useMediaQuery("(hover: none)", false);
   const thumb = THUMB[def.id];
   const stageW = def.preview.width / (thumb?.zoom ?? 1);
   const stageH = def.preview.height / (thumb?.zoom ?? 1);
   const shown = useMemo(() => ({ ...getDefaults(def), ...thumb?.values, ...values }), [def, thumb, values]);
-  const heavy = def.render.kind === "registered" && HEAVY_COMPONENTS.has(def.render.componentKey);
 
   // Replay entrance animations each time hover starts.
   const [wasHovered, setWasHovered] = useState(hovered);
   if (hovered !== wasHovered) {
     setWasHovered(hovered);
-    if (hovered) setReplay((r) => r + 1);
+    if (hovered && !canvas) setReplay((r) => r + 1);
+    if (!hovered) setWoken(false);
   }
+
+  // A pointer that only passes by, or a page moving under it, wakes nothing.
+  useEffect(() => (hovered ? whenCalm(() => setWoken(true), 80) : undefined), [hovered]);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let timer: ReturnType<typeof setTimeout>;
+    let leave: (() => void) | undefined;
+    let cancel: (() => void) | undefined;
+    const alone = !heavy || (touch && !poster);
     const io = new IntersectionObserver(
       ([e]) => {
-        clearTimeout(timer);
-        if (!e.isIntersecting) return setVisible(false);
-        const now = performance.now();
-        // Capped, so cards passed in a fast scroll do not hold up the ones you stop at.
-        const at = Math.min(Math.max(now, nextStart), now + 500);
-        nextStart = at + START_GAP;
-        timer = setTimeout(() => setVisible(true), at - now);
+        cancel?.();
+        cancel = undefined;
+        if (e.isIntersecting) {
+          if (alone) leave ??= takeTurn({ canvas, start: () => setPlaying(true) });
+        } else if (leave) {
+          // Taking a scene down costs time too, so that also waits for a calm moment.
+          cancel = whenCalm(() => {
+            leave?.();
+            leave = undefined;
+            setPlaying(false);
+          });
+        }
       },
-      { rootMargin: "200px" },
+      { threshold: 0.2 },
     );
     io.observe(el);
     const ro = new ResizeObserver(([e]) => {
@@ -113,16 +125,18 @@ export function LiveThumbnail({
     });
     ro.observe(el);
     return () => {
-      clearTimeout(timer);
+      cancel?.();
+      leave?.();
       io.disconnect();
       ro.disconnect();
     };
-  }, [stageW, stageH, fill]);
+  }, [stageW, stageH, fill, canvas, heavy, touch, poster]);
 
-  const live = visible && (!heavy || hovered || (touch && !poster));
+  const live = playing || (hovered && woken);
   return (
     <div
       ref={ref}
+      data-thumb={def.id}
       onMouseEnter={() => setOwnHover(true)}
       onMouseLeave={() => setOwnHover(false)}
       className={cn("relative overflow-hidden", className)}
@@ -131,7 +145,16 @@ export function LiveThumbnail({
       {poster && (
         // Stays up while the scene builds, then clears out of the way.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt="" loading="lazy" className={cn("pointer-events-none absolute inset-0 z-10 h-full w-full object-cover transition-opacity duration-500", live ? "opacity-0 delay-[1400ms]" : "opacity-100")} />
+        <img
+          src={poster}
+          alt=""
+          width={720}
+          height={495}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          className={cn("pointer-events-none absolute inset-0 z-10 h-full w-full transition-opacity", fill ? "object-cover" : "object-contain", live ? "opacity-0 duration-500" : "opacity-100 duration-200")}
+          style={{ transitionDelay: live ? (heavy ? "1400ms" : canvas ? "700ms" : "200ms") : undefined }}
+        />
       )}
       {live ? (
         <div
@@ -203,19 +226,17 @@ function kindLine(def: ComponentDefinition) {
 }
 
 /** A product on the shelf: live picture, name, aisle and what you can take it home as. */
-export function ComponentCard({ def, index = 0 }: { def: ComponentDefinition; index?: number }) {
+export function ComponentCard({ def, index = 0, enter = false, eager = false }: { def: ComponentDefinition; index?: number; /** Rise into place; for cards that appear after the page has loaded. */ enter?: boolean; eager?: boolean }) {
   const router = useRouter();
   const [hover, setHover] = useState(false);
   const href = `/components/${def.id}`;
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 22 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index, 8) * 0.035, type: "spring", stiffness: 260, damping: 24 }}
+    <article
+      style={enter ? { animationDelay: `${Math.min(index, 8) * 35}ms` } : undefined}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onClick={() => router.push(href)}
-      className="group h-full min-w-0 cursor-pointer text-ink"
+      className={cn("group h-full min-w-0 cursor-pointer text-ink", enter && "card-in")}
     >
       <div
         className={cn(
@@ -223,7 +244,7 @@ export function ComponentCard({ def, index = 0 }: { def: ComponentDefinition; in
           hover ? "-translate-y-2 border-ink shadow-[0_8px_0_-0.5px_var(--lime),0_8px_0_1px_var(--ink)]" : "border-[#cfcfca]",
         )}
       >
-        <LiveThumbnail def={def} active={hover} className="aspect-[16/11] w-full border-b border-[#dcdcd7]" />
+        <LiveThumbnail def={def} active={hover} eager={eager} className="aspect-[16/11] w-full border-b border-[#dcdcd7]" />
         <div className="flex flex-1 items-center gap-3 px-4 py-3.5">
           <div className="min-w-0 flex-1">
             <Link href={href} onClick={(e) => e.stopPropagation()} className="block truncate text-[16px] font-bold tracking-[-0.02em]">
@@ -236,6 +257,6 @@ export function ComponentCard({ def, index = 0 }: { def: ComponentDefinition; in
           <SaveButton id={def.id} />
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

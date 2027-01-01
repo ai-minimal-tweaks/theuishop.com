@@ -1,6 +1,6 @@
 "use client";
 import { Plus, Trash2 } from "lucide-react";
-import type { ControlType, PropControl } from "@/lib/schema";
+import type { ControlType, PropControl } from "@/lib/model";
 import { Button, Input, Select } from "../ui";
 import { ColorField, Toggle } from "../playground/ControlField";
 

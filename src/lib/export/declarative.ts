@@ -2,7 +2,7 @@
  * Code generators for declarative components: React (TSX), static HTML/CSS
  * and Tailwind. All three walk the same trusted primitive tree.
  */
-import type { ComponentDefinition, DeclarativeNode, PropControl, PropValues } from "../schema";
+import type { ComponentDefinition, DeclarativeNode, PropControl, PropValues } from "../model";
 import { evalWhen, interpolate, listItems, resolveStyle, safeSrc, TAGS } from "../declarative/interpolate";
 import { escHtml, kebab, pascal, styleToCss } from "./util";
 

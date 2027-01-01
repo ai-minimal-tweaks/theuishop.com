@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react";
-import type { ComponentDefinition, PropValue, PropValues } from "@/lib/schema";
+import type { ComponentDefinition, PropValue, PropValues } from "@/lib/model";
 import { ControlField } from "./ControlField";
 import { Button, cn } from "../ui";
 

@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion, useScroll, useSpring, useTransform, useVelocity, type MotionValue } from "motion/react";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
-import { CATEGORIES, getDefaults, type ComponentDefinition, type PropValue, type PropValues } from "@/lib/schema";
+import { CATEGORIES, getDefaults, type ComponentDefinition, type PropValue, type PropValues } from "@/lib/model";
 import { ComponentRenderer } from "../library/ComponentRenderer";
 import { ComponentCard, formatLine, LiveThumbnail, SHELF_ITEM, SHELF_ROW } from "../library/ComponentCard";
 import { ControlsPanel } from "../playground/ControlsPanel";
@@ -12,10 +11,10 @@ import { useExport } from "../playground/ExportPanel";
 import { CodeBlock } from "../ui/Code";
 import { cn } from "../ui";
 import { MARK } from "../shell/Logo";
+import { HeroStage } from "./HeroStage";
 import { TONE_CLASS, toneOf } from "../shell/nav";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
-const Hero3D = dynamic(() => import("./Hero3D"), { ssr: false, loading: () => null });
 
 const byId = (id: string) => BUILTIN_COMPONENTS.find((c) => c.id === id)!;
 
@@ -28,17 +27,9 @@ function Bouncy({ text, delay = 0 }: { text: string; delay?: number }) {
       <span className="sr-only">{text}</span>
       <span aria-hidden className="inline-block whitespace-nowrap">
         {Array.from(text).map((ch, i) => (
-          <motion.span
-            key={i}
-            className="hero-letter inline-block"
-            initial={{ y: "70%", rotate: i % 2 ? 14 : -14, opacity: 0 }}
-            animate={{ y: 0, rotate: 0, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 280, damping: 15, delay: delay + i * 0.022 }}
-            whileHover={{ y: -14, rotate: i % 2 ? 9 : -9, transition: { type: "spring", stiffness: 500, damping: 10 } }}
-            style={{ ["--i" as string]: i }}
-          >
+          <span key={i} className="hero-letter inline-block" style={{ ["--i" as string]: i, ["--r" as string]: i % 2 ? "14deg" : "-14deg", ["--d" as string]: `${delay}s` }}>
             {ch === " " ? "\u00a0" : ch}
-          </motion.span>
+          </span>
         ))}
       </span>
     </>
@@ -53,14 +44,17 @@ function Hero() {
     <section ref={ref} className="relative overflow-hidden bg-sky">
       <style>{`
         @keyframes hero-hop { 0%, 90%, 100% { translate: 0 0 } 93% { translate: 0 -0.13em } 96.5% { translate: 0 0.015em } }
-        .hero-letter { animation: hero-hop 8s ease-in-out infinite; animation-delay: calc(3s + var(--i) * 0.04s); }
-        @media (prefers-reduced-motion: reduce) { .hero-letter { animation: none } }
+        @keyframes hero-rise { from { transform: translateY(55%) rotate(var(--r, 0deg)) } }
+        .hero-letter { transition: transform .4s cubic-bezier(.3, 2, .5, 1); animation: hero-rise .7s cubic-bezier(.25, 1.7, .5, 1) calc(var(--d) + var(--i) * .02s) backwards, hero-hop 8s ease-in-out calc(3s + var(--i) * .04s) infinite; }
+        .hero-letter:hover { transform: translateY(-14px) rotate(calc(var(--r) * -.65)) }
+        .hero-rise { animation: hero-rise .6s cubic-bezier(.2, 1.3, .4, 1) var(--d) backwards }
+        @media (prefers-reduced-motion: reduce) { .hero-letter, .hero-rise { animation: none } }
       `}</style>
-      <Hero3D className="absolute inset-0" />
+      <HeroStage />
       <motion.div style={{ y: lift }} className="pointer-events-none relative z-10 mx-auto flex max-w-[1440px] flex-col items-center px-4 pb-9 pt-[204px] text-center text-ink lg:min-h-[min(540px,calc(100dvh-240px))] lg:items-start lg:justify-center lg:px-8 lg:py-10 lg:text-left">
         <h1 className="display text-[11.4vw] sm:text-[64px] lg:text-[min(5.7vw,84px)]">
           <span className="pointer-events-auto">
-            <Bouncy text="Components that" delay={0.2} />
+            <Bouncy text="Components that" delay={0} />
           </span>
           <br />
           <span className="pointer-events-auto relative inline-block">
@@ -75,20 +69,20 @@ function Hero() {
                 strokeLinejoin="round"
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ delay: 0.95, duration: 0.8, ease: [0.6, 0, 0.2, 1] }}
+                transition={{ delay: 0.35, duration: 0.8, ease: [0.6, 0, 0.2, 1] }}
               />
             </svg>
-            <Bouncy text="can’t sit still" delay={0.42} />
+            <Bouncy text="can’t sit still" delay={0.12} />
           </span>
         </h1>
-        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="mt-5 max-w-[480px] text-[17px] leading-7 text-[#26303f] lg:text-[19px] lg:leading-8">
+        <p style={{ ["--d" as string]: "0.1s" }} className="hero-rise mt-5 max-w-[480px] text-[17px] leading-7 text-[#26303f] lg:text-[19px] lg:leading-8">
           Pick one up. Poke it, stretch it, change its colour while it runs. When it feels right, take the code home.
-        </motion.p>
-        <motion.div initial={{ opacity: 0, scale: 0.8, rotate: 6 }} animate={{ opacity: 1, scale: 1, rotate: -2 }} transition={{ delay: 0.85, type: "spring", stiffness: 260, damping: 13 }} className="pointer-events-auto mt-6 lg:mt-8">
+        </p>
+        <div style={{ ["--d" as string]: "0.15s", ["--r" as string]: "6deg" }} className="hero-rise pointer-events-auto mt-6 -rotate-2 lg:mt-8">
           <Link href="/components" className="slab px-8 py-3.5 text-[18px]">
             Start browsing
           </Link>
-        </motion.div>
+        </div>
       </motion.div>
     </section>
   );
@@ -107,10 +101,15 @@ const SHELVES = [
 
 function Shelves() {
   const [tab, setTab] = useState("picks");
+  const [touched, setTouched] = useState(false);
   const shelf = SHELVES.find((s) => s.id === tab)!;
+  const pick = (id: string) => {
+    setTouched(true);
+    setTab(id);
+  };
   const move = (d: number) => {
     const i = (SHELVES.findIndex((s) => s.id === tab) + d + SHELVES.length) % SHELVES.length;
-    setTab(SHELVES[i].id);
+    pick(SHELVES[i].id);
     document.getElementById(`shelf-${SHELVES[i].id}`)?.focus();
   };
   return (
@@ -125,7 +124,7 @@ function Shelves() {
               aria-selected={tab === s.id}
               aria-controls="shelf-panel"
               tabIndex={tab === s.id ? 0 : -1}
-              onClick={() => setTab(s.id)}
+              onClick={() => pick(s.id)}
               onKeyDown={(e) => {
                 if (e.key === "ArrowRight") move(1);
                 if (e.key === "ArrowLeft") move(-1);
@@ -140,7 +139,7 @@ function Shelves() {
         <div id="shelf-panel" role="tabpanel" aria-labelledby={`shelf-${tab}`} key={tab} className={cn(SHELF_ROW, "lg:grid-cols-3")}>
           {shelf.items.map((d, i) => (
             <div key={d.id} className={SHELF_ITEM}>
-              <ComponentCard def={d} index={i} />
+              <ComponentCard def={d} index={i} enter={touched} />
             </div>
           ))}
         </div>

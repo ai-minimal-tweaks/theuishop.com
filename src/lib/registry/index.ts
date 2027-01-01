@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import type { ComponentDefinition } from "../schema";
+import type { ComponentDefinition } from "../model";
 import { useStore } from "../store";
 import { BUILTIN_COMPONENTS } from "./definitions";
 

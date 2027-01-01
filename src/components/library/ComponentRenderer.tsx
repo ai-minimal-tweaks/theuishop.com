@@ -1,6 +1,6 @@
 "use client";
 import { Component, type ReactNode } from "react";
-import type { ComponentDefinition, PropValues } from "@/lib/schema";
+import type { ComponentDefinition, PropValues } from "@/lib/model";
 import { DeclarativeRenderer } from "@/lib/declarative/DeclarativeRenderer";
 import { FILL_COMPONENTS, IMPLEMENTATIONS } from "@/lib/registry/implementations";
 import { SandboxFrame } from "./SandboxFrame";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/ui/Code";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
-import { CATEGORIES, SCHEMA_VERSION } from "@/lib/schema";
+import { CATEGORIES, SCHEMA_VERSION } from "@/lib/model";
 
 export const metadata: Metadata = { title: "Documentation", description: "How to use components from The UI Shop, the component schema, exports and the sandbox." };
 

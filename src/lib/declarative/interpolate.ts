@@ -1,4 +1,4 @@
-import type { DeclarativeNode, PropValues, PropValue } from "../schema";
+import type { DeclarativeNode, PropValues, PropValue } from "../model";
 
 const TOKEN = /\{\{\s*([a-zA-Z_][\w]*(?:\.[a-zA-Z_]\w*)?)\s*\}\}/g;
 

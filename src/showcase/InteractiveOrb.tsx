@@ -46,7 +46,7 @@ export default function InteractiveOrb({
 }: InteractiveOrbProps) {
   return (
     <div style={{ width: "100%", height: "100%", background }}>
-      <Canvas camera={{ position: [0, 0, 4.8], fov: 45 }} dpr={[1, 2]}>
+      <Canvas resize={{ offsetSize: true }} camera={{ position: [0, 0, 4.8], fov: 45 }} dpr={[1, 2]}>
         <ambientLight intensity={0.4} />
         <directionalLight position={[3, 3, 3]} intensity={2} />
         <pointLight position={[-3, -2, 2]} intensity={20} color={emissive} />

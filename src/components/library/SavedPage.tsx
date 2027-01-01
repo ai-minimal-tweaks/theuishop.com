@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { actions, toast, useHydrated, useStore } from "@/lib/store";
 import { useComponents } from "@/lib/registry";
-import { downloadBlob, exportBag } from "@/lib/export";
-import { getDefaults, sanitizeValues, type ComponentDefinition } from "@/lib/schema";
+import { downloadBlob } from "@/lib/export/download";
+import { getDefaults, sanitizeValues, type ComponentDefinition } from "@/lib/model";
 import { ComponentCard, formatLine, LiveThumbnail, SHELF_ITEM, SHELF_ROW } from "./ComponentCard";
 import { GridSkeleton } from "./Skeletons";
 import { Button } from "../ui";
@@ -52,6 +52,7 @@ export function SavedPage() {
   const checkout = async () => {
     setPacking(true);
     try {
+      const { exportBag } = await import("@/lib/export");
       const blob = await exportBag(items.map((def) => ({ def, values: configs[def.id] ? sanitizeValues(def, configs[def.id]) : getDefaults(def) })));
       downloadBlob(blob, "the-ui-shop-bag.zip");
       toast("All packed", { tone: "success", description: "the-ui-shop-bag.zip is on its way to your downloads." });

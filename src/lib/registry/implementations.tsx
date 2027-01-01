@@ -54,5 +54,7 @@ export const IMPLEMENTATIONS: Record<string, Impl> = {
 
 /** Components that fill their container (backgrounds, canvases). */
 export const FILL_COMPONENTS = new Set(["Aurora", "Particles", "Beams", "MeshGradient", "Starfield", "InteractiveOrb", "Carousel3D", "GlassCarousel", "WardrobeRail", "ZeroGravity", "KoiPond", "CheeringCrowd", "LiquidShowcase", "PartyNeon", "HorizonGlyphs", "CornerShop"]);
-/** Heavy components rendered as static posters in grid thumbnails until hovered. */
-export const HEAVY_COMPONENTS = new Set(["InteractiveOrb", "CornerShop", "CheeringCrowd"]);
+/** Scenes so heavy that cards show a still picture until someone points at them. */
+export const HEAVY_COMPONENTS = new Set(["InteractiveOrb", "CornerShop", "CheeringCrowd", "ZeroGravity"]);
+/** Components that draw every frame. Only a few of these run at once in a grid. */
+export const CANVAS_COMPONENTS = new Set([...HEAVY_COMPONENTS, "Particles", "Starfield", "Carousel3D", "GlassCarousel", "WardrobeRail", "KoiPond", "LiquidShowcase", "PartyNeon", "HorizonGlyphs"]);

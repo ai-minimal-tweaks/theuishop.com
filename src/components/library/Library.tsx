@@ -3,7 +3,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useComponents } from "@/lib/registry";
-import { CATEGORIES, SOURCE_LABELS, type ComponentDefinition, type SourcePlatform } from "@/lib/schema";
+import { CATEGORIES, SOURCE_LABELS, type ComponentDefinition, type SourcePlatform } from "@/lib/model";
 import { ComponentCard } from "./ComponentCard";
 import { TONE_CLASS, toneOf } from "../shell/nav";
 import { Button, cn, EmptyState } from "../ui";
@@ -24,7 +24,16 @@ function Aisle({ id, title, children }: { id: string; title?: string; children: 
 }
 
 export function Library() {
-  const params = useSearchParams();
+  return <Shop params={useSearchParams()} />;
+}
+
+/** The unfiltered shop. Sent as HTML, so it is readable before any script has run. */
+export function LibraryStill() {
+  return <Shop params={NONE} />;
+}
+const NONE = new URLSearchParams();
+
+function Shop({ params }: { params: Pick<URLSearchParams, "get" | "toString"> }) {
   const router = useRouter();
   const all = useComponents();
   const [q, setQ] = useState(params.get("q") ?? "");
@@ -33,7 +42,11 @@ export function Library() {
   const kind = params.get("kind") ?? "all";
   const [sort, setSort] = useState<Sort>((params.get("sort") as Sort) ?? "picks");
 
+  // Cards already there when the page opens stay put; ones that arrive later make an entrance.
+  const [touched, setTouched] = useState(false);
+
   const setParam = (key: string, value: string) => {
+    setTouched(true);
     const p = new URLSearchParams(params.toString());
     if (value === "all" || !value) p.delete(key);
     else p.set(key, value);
@@ -70,7 +83,7 @@ export function Library() {
   };
   const activeLabel = category === "all" ? "All components" : (CATEGORIES.find((c) => c.id === category)?.label ?? category);
 
-  const renderCards = (items: ComponentDefinition[]) => items.map((d, i) => <ComponentCard key={d.id} def={d} index={i} />);
+  const renderCards = (items: ComponentDefinition[]) => items.map((d, i) => <ComponentCard key={d.id} def={d} index={i} enter={touched} eager={i < 3 && d.category === results[0]?.category} />);
 
   return (
     <div className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col pb-20">
@@ -92,7 +105,10 @@ export function Library() {
             <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle" />
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setTouched(true);
+                setQ(e.target.value);
+              }}
               placeholder="Search by name, tag or effect"
               aria-label="Search components"
               className="h-11 w-full rounded-full border border-line-strong bg-white pl-11 pr-10 text-[15px] text-fg outline-none placeholder:text-subtle hover:border-ink focus:border-accent"

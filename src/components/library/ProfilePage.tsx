@@ -4,7 +4,7 @@ import { Download, RotateCcw, Upload } from "lucide-react";
 import { useRef } from "react";
 import { actions, toast, useHydrated, useStore } from "@/lib/store";
 import { useComponents } from "@/lib/registry";
-import { downloadText } from "@/lib/export";
+import { downloadText } from "@/lib/export/download";
 import { ComponentDefinition } from "@/lib/schema";
 import { Avatar } from "../shell/TopNav";
 import { ComponentCard } from "./ComponentCard";

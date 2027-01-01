@@ -11,7 +11,6 @@ export type PartyNeonProps = {
   flicker?: number;
   poppers?: boolean;
   confetti?: number;
-  streamers?: boolean;
   bricks?: boolean;
   wall?: string;
 };
@@ -53,14 +52,13 @@ function mountPartyNeon(root: HTMLElement, initial: Required<PartyNeonProps>) {
   canvas.setAttribute("role", "img");
   root.appendChild(canvas);
   const ctx = canvas.getContext("2d")!;
-  type Letter = { x: number; y: number; w: number; path: Path2D; color: string; lit: HTMLCanvasElement; wall: HTMLCanvasElement; ox: number; oy: number; on: number; burst: number; next: number; dip: number; cool: number; word: number };
+  type Letter = { x: number; y: number; w: number; path: Path2D; color: string; lit: HTMLCanvasElement; wall: HTMLCanvasElement; ox: number; oy: number; on: number; burst: number; next: number; dip: number; cool: number; word: number; points: number[][]; ripple: number; gain: number; target: number };
   let W = 0, H = 0, dpr = 1, unit = 1;
   let letters: Letter[] = [];
   let base: HTMLCanvasElement | null = null;
   const sheet = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
   const hex = (c: string) => { const m = /^#?([0-9a-f]{6})/i.exec(c.trim()); const n = parseInt(m ? m[1] : "ff2fa0", 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const mix = (c: string, to: number, k: number) => `rgb(${hex(c).map((v) => Math.round(v + (to - v) * k)).join(",")})`;
-  const tint = (c: string, a: number) => `rgba(${hex(c).join(",")},${a})`;
 
   /** The bare wall, as daylight would show it. Light from the tubes is multiplied into this. */
   const masonry = () => {
@@ -83,6 +81,8 @@ function mountPartyNeon(root: HTMLElement, initial: Required<PartyNeonProps>) {
     return c;
   };
 
+  /** Points along the tube, so sparks leave from the glass itself. */
+  const trace = (d: string | undefined, w: number) => { if (!d) return Array.from({ length: 24 }, () => [Math.random() * w, 30 + Math.random() * 65]); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); const l = p.getTotalLength(); return Array.from({ length: 36 }, (_, i) => { const q = p.getPointAtLength((i / 35) * l); return [q.x, q.y]; }); };
   const build = () => {
     if (!W) return;
     const rows = (o.text || " ").split("\n").slice(0, 4);
@@ -140,7 +140,7 @@ function mountPartyNeon(root: HTMLElement, initial: Required<PartyNeonProps>) {
           b.shadowColor = "transparent"; b.strokeStyle = mix(color, 190, 0.62); b.globalAlpha = 0.34; b.lineWidth = th * 0.66; stroke(b);
           b.globalAlpha = 0.6; b.strokeStyle = "#fff"; b.lineWidth = th * 0.13; b.translate(-th * 0.17, -th * 0.2); stroke(b); b.restore();
           const was = old[letters.length];
-          letters.push({ x, y, w: w * unit, path, color, lit, wall: keep, ox: px, oy: py, on: was ? was.on : 0, burst: 0, next: rnd(1, 7), dip: 0, cool: 0, word: ri });
+          letters.push({ x, y, w: w * unit, path, color, lit, wall: keep, ox: px, oy: py, on: was ? was.on : 0, burst: 0, next: rnd(1, 7), dip: 0, cool: 0, word: ri, points: trace(tube?.[1], w), ripple: -1, gain: 0, target: 0 });
         }
         n++; x += (w + gap) * unit;
       }
@@ -149,50 +149,39 @@ function mountPartyNeon(root: HTMLElement, initial: Required<PartyNeonProps>) {
   };
 
   /* ------------------------------- party ------------------------------- */
-  type Bit = { x: number; y: number; vx: number; vy: number; s: number; a: number; va: number; f: number; vf: number; kind: number; color: string; life: number; drag: number };
-  type Ribbon = { pts: number[]; vx: number; vy: number; color: string; life: number; ph: number };
-  type Popper = { x: number; y: number; a: number; t: number; color: string; fired: boolean; scale: number };
-  const bits: Bit[] = [], ribbons: Ribbon[] = [], poppers: Popper[] = [];
-  const FESTIVE = ["#ff4fa3", "#ffd23f", "#2fd6ff", "#7dff8a", "#ff7a3d", "#b58bff", "#ffffff"];
-  const shade = () => FESTIVE[Math.floor(Math.random() * FESTIVE.length)];
-  const fire = (x: number, y: number, a: number, k: number) => {
-    const n = Math.round(46 * o.confetti * k);
-    for (let i = 0; i < n && bits.length < 900; i++) {
-      const d = a + rnd(-0.42, 0.42) * rnd(0.3, 1), v = rnd(5, 21) * unit * 62 * (0.7 + k * 0.3) * 0.62;
-      bits.push({ x, y, vx: Math.cos(d) * v, vy: Math.sin(d) * v, s: rnd(3.4, 7.6) * unit * 1.25, a: rnd(0, TAU), va: rnd(-9, 9), f: rnd(0, TAU), vf: rnd(6, 17), kind: Math.floor(rnd(0, 4)), color: shade(), life: rnd(2.6, 4.6), drag: rnd(1.5, 2.6) });
-    }
-    if (o.streamers) for (let i = 0; i < 3 && ribbons.length < 30; i++) {
-      const d = a + rnd(-0.34, 0.34), v = rnd(620, 1050) * unit;
-      ribbons.push({ pts: Array.from({ length: 34 }, () => [x, y]).flat(), vx: Math.cos(d) * v, vy: Math.sin(d) * v, color: shade(), life: rnd(2.6, 3.8), ph: rnd(0, TAU) });
-    }
-  };
-  const pop = (L: Letter, big = false) => {
-    L.burst = 1;
+  // Fine foil that lifts off the glass, hangs in the air and catches the light of the sign.
+  type Fleck = { x: number; y: number; vx: number; vy: number; z: number; s: number; a: number; va: number; f: number; vf: number; foil: boolean; rgb: string; t: number; life: number; seed: number };
+  const flecks: Fleck[] = [];
+  const air = { x: 0, y: 0, vx: 0, vy: 0, on: 0 }, lean = { x: 0, y: 0, tx: 0, ty: 0 };
+  const rgbOf = (c: string, k: number) => hex(c).map((v) => Math.round(v + (255 - v) * k)).join(",");
+  const release = (L: Letter, k: number) => {
     if (!o.poppers || still.matches) return;
-    const side = (L.x + L.w / 2 - W / 2) / (W / 2);
-    const a = -Math.PI / 2 + clamp(side * 0.55, -0.55, 0.55) + rnd(-0.1, 0.1);
-    poppers.push({ x: L.x + L.w / 2, y: L.y + 148 * unit, a, t: 0, color: L.color, fired: false, scale: (big ? 1.35 : 1) * clamp(unit, 0.35, 2.4) });
-    if (poppers.length > 7) poppers.shift();
+    const n = Math.round(15 * o.confetti * k);
+    for (let i = 0; i < n && flecks.length < 260; i++) {
+      const p = L.points[Math.floor(Math.random() * L.points.length)], a = rnd(0, TAU), v = rnd(16, 74) * unit * (0.8 + k * 0.2), warm = Math.random();
+      const z = Math.random() < 0.12 ? rnd(1.7, 2.6) : rnd(0.6, 1.25); // a few drift right past the lens, out of focus
+      flecks.push({ x: L.x + p[0] * unit, y: L.y + p[1] * unit, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 34 * unit, z, s: rnd(0.9, 2.1) * unit * z, a: rnd(0, TAU), va: rnd(-3, 3), f: rnd(0, TAU), vf: rnd(2.5, 8), foil: Math.random() < 0.62, rgb: warm < 0.5 ? rgbOf(L.color, 0.45) : warm < 0.8 ? "255,226,170" : "255,255,255", t: -rnd(0, 0.16), life: rnd(1.5, 3.1), seed: rnd(0, 100) });
+    }
     wake();
   };
-  /** A point on a streamer, pushed sideways so the paper hangs in loose curls. */
-  const curlAt = (r: Ribbon, k: number) => { const n = Math.min(r.pts.length - 2, k + 2), m = Math.max(0, k - 2), dx = r.pts[n] - r.pts[m], dy = r.pts[n + 1] - r.pts[m + 1], d = Math.hypot(dx, dy) || 1, w = Math.sin(k * 0.44 + r.ph + time * 4) * 10 * unit * Math.min(1, k / 10); return [r.pts[k] - (dy / d) * w, r.pts[k + 1] + (dx / d) * w]; };
-  const drawPopper = (p: Popper) => {
-    const up = clamp(p.t / 0.13, 0, 1), after = p.t - 0.17, out = clamp((p.t - 0.85) / 0.3, 0, 1);
-    const kick = after > 0 ? Math.exp(-after * 9) * Math.cos(after * 30) : 0;
-    const s = p.scale * (0.3 + 0.7 * up) * (1 - out);
-    if (s <= 0.01) return;
-    ctx.save(); ctx.translate(p.x, p.y + (1 - up) * 60 * p.scale + kick * 20 * p.scale); ctx.rotate(p.a + Math.PI / 2 + (after < 0 ? Math.sin(p.t * 90) * 0.07 : kick * 0.08)); ctx.scale(s * (after < 0 ? 1.06 : 1), s * (after < 0 ? 0.94 : 1 + kick * 0.1));
-    ctx.beginPath(); ctx.moveTo(-5, 62); ctx.quadraticCurveTo(0, 70, 5, 62); ctx.lineTo(29, -10); ctx.lineTo(-29, -10); ctx.closePath();
-    const g = ctx.createLinearGradient(-29, 0, 29, 0); g.addColorStop(0, mix(p.color, 0, 0.45)); g.addColorStop(0.35, mix(p.color, 255, 0.25)); g.addColorStop(1, mix(p.color, 0, 0.55)); ctx.fillStyle = g; ctx.fill();
-    ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(255,236,170,.9)"; ctx.lineWidth = 6; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-34, 8 + i * 17); ctx.lineTo(34, -8 + i * 17); ctx.stroke(); } ctx.restore();
-    ctx.beginPath(); ctx.ellipse(0, -10, 29, 8.5, 0, 0, TAU); ctx.fillStyle = after > 0 ? "#1a0d12" : mix(p.color, 255, 0.6); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffe9a8"; ctx.stroke();
-    if (after > 0 && after < 0.16) { const k = 1 - after / 0.16; ctx.globalCompositeOperation = "lighter"; const f = ctx.createRadialGradient(0, -20, 0, 0, -20, 110); f.addColorStop(0, `rgba(255,240,200,${k})`); f.addColorStop(0.3, tint(p.color, 0.5 * k)); f.addColorStop(1, tint(p.color, 0)); ctx.fillStyle = f; ctx.fillRect(-120, -140, 240, 240); }
-    ctx.restore();
+  const drawFlecks = (dt: number, lamp: number) => {
+    const reach = 120 * unit, grow = Math.exp(-4 * dt); air.vx *= grow; air.vy *= grow;
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = flecks.length - 1; i >= 0; i--) {
+      const p = flecks[i]; p.t += dt; if (p.t < 0) continue; if (p.t > p.life) { flecks.splice(i, 1); continue; }
+      // Slow currents, plus whatever the pointer stirs up as it passes.
+      const wind = Math.sin(p.y / (90 * unit) + time * 0.7 + p.seed) + Math.cos(p.x / (130 * unit) - time * 0.5), dx = p.x - air.x, dy = p.y - air.y, near = Math.exp(-(dx * dx + dy * dy) / (reach * reach)) * air.on, slow = Math.exp(-1.9 * dt);
+      p.vx = p.vx * slow + (wind * 26 * unit + air.vx * near * 2.6) * dt; p.vy = p.vy * slow + (15 * unit + air.vy * near * 2.6) * dt; p.x += p.vx * p.z * dt; p.y += p.vy * p.z * dt; p.a += p.va * dt; p.f += p.vf * dt;
+      const u = p.t / p.life, fade = Math.min(1, p.t / 0.18) * (1 - u) * (1 - u * 0.4), turn = Math.cos(p.f), glint = p.foil ? 0.18 + 0.82 * Math.pow(Math.abs(turn), 5) : 0.6 + 0.3 * Math.sin(p.f * 0.7), soft = p.z > 1.5, al = fade * glint * (0.35 + 0.65 * lamp);
+      if (soft) { const R = p.s * 3.4, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); g.addColorStop(0, `rgba(${p.rgb},${al * 0.3})`); g.addColorStop(0.7, `rgba(${p.rgb},${al * 0.2})`); g.addColorStop(1, `rgba(${p.rgb},0)`); ctx.fillStyle = g; ctx.fillRect(p.x - R, p.y - R, R * 2, R * 2); continue; }
+      const H2 = p.s * 5, g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, H2); g.addColorStop(0, `rgba(${p.rgb},${al * 0.42})`); g.addColorStop(1, `rgba(${p.rgb},0)`); ctx.fillStyle = g; ctx.fillRect(p.x - H2, p.y - H2, H2 * 2, H2 * 2);
+      ctx.fillStyle = `rgba(${p.rgb},${al})`; if (p.foil) { ctx.setTransform(Math.cos(p.a), Math.sin(p.a), -Math.sin(p.a) * turn, Math.cos(p.a) * turn, p.x, p.y); ctx.fillRect(-p.s, -p.s * 0.62, p.s * 2, p.s * 1.24); ctx.setTransform(1, 0, 0, 1, 0, 0); } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.s * 0.6, 0, TAU); ctx.fill(); }
+    }
+    ctx.globalCompositeOperation = "source-over";
   };
 
   /* ------------------------------- frame ------------------------------- */
-  let raf = 0, last = 0, time = 0, seen = true, hover = -1, greeted = false;
+  let raf = 0, last = 0, time = 0, seen = true, hover = -1;
   const level = (L: Letter, i: number, dt: number) => {
     // Striking: each letter stutters on in turn, then hums.
     const since = time - 0.25 - i * 0.07;
@@ -208,50 +197,20 @@ function mountPartyNeon(root: HTMLElement, initial: Required<PartyNeonProps>) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     if (base) ctx.drawImage(base, 0, 0);
     ctx.globalCompositeOperation = "lighter";
-    let sum = 0;
+    let sum = 0; const ease = 1 - Math.exp(-5 * dt); lean.x += (lean.tx - lean.x) * ease; lean.y += (lean.ty - lean.y) * ease;
     letters.forEach((L, i) => {
-      L.on = level(L, i, dt); L.burst *= Math.exp(-3.4 * dt); L.cool -= dt; sum += L.on;
-      ctx.globalAlpha = clamp(L.on * 0.95 + L.burst * 0.4, 0, 1); ctx.drawImage(L.wall, L.ox, L.oy);
+      if (L.ripple > 0 && (L.ripple -= dt) <= 0) { L.ripple = -1; L.target = Math.max(L.target, L.gain); }
+      L.on = level(L, i, dt); L.target = i === hover ? Math.max(L.target, 0.7) : L.target * Math.exp(-2.1 * dt); L.burst += (L.target - L.burst) * (1 - Math.exp(-(L.target > L.burst ? 9 : 2.4) * dt)); L.cool -= dt; sum += L.on;
+      ctx.globalAlpha = clamp(L.on * (0.84 + L.burst * 0.26), 0, 1); ctx.drawImage(L.wall, L.ox + lean.x, L.oy + lean.y);
     });
     letters.forEach((L) => {
       ctx.globalAlpha = clamp(L.on, 0, 1); ctx.drawImage(L.lit, L.ox, L.oy);
-      if (L.burst > 0.02) { ctx.globalAlpha = L.burst * 0.75; ctx.drawImage(L.lit, L.ox, L.oy); }
+      if (L.burst > 0.02) { ctx.globalAlpha = L.burst * 0.3 * L.on; ctx.drawImage(L.lit, L.ox, L.oy); }
     });
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     const lamp = letters.length ? sum / letters.length : 1;
 
-    for (let i = poppers.length - 1; i >= 0; i--) {
-      const p = poppers[i]; p.t += dt;
-      if (!p.fired && p.t > 0.17) { p.fired = true; fire(p.x + Math.cos(p.a) * 14 * p.scale, p.y + Math.sin(p.a) * 14 * p.scale, p.a, p.scale / clamp(unit, 0.35, 2.4)); }
-      if (p.t > 1.2) poppers.splice(i, 1);
-    }
-    const grav = 560 * unit;
-    for (let i = ribbons.length - 1; i >= 0; i--) {
-      const r = ribbons[i]; r.life -= dt; if (r.life <= 0 || r.pts[1] > H + 300 * unit) { ribbons.splice(i, 1); continue; }
-      const slow = Math.exp(-1.7 * dt); r.vx *= slow; r.vy = r.vy * slow + grav * 0.6 * dt;
-      r.pts[0] += r.vx * dt + Math.sin(time * 9 + r.ph) * 34 * unit * dt; r.pts[1] += r.vy * dt;
-      for (let k = 2; k < r.pts.length; k += 2) { // a rope: each point trails the one ahead
-        const dx = r.pts[k] - r.pts[k - 2], dy = r.pts[k + 1] - r.pts[k - 1], d = Math.hypot(dx, dy) || 1, max = 7.5 * unit;
-        r.pts[k + 1] += 30 * unit * dt; if (d > max) { r.pts[k] -= (dx * (d - max)) / d; r.pts[k + 1] -= (dy * (d - max)) / d; }
-      }
-      ctx.globalAlpha = Math.min(1, r.life * 1.6); ctx.lineCap = "round"; ctx.lineJoin = "round";
-      for (const [w, c, off] of [[4.2, mix(r.color, 0, 0.42), 1.2], [3.2, r.color, 0], [0.9, "rgba(255,255,255,.7)", -1]] as const) {
-        ctx.beginPath(); for (let k = 0; k < r.pts.length; k += 2) { const c1 = curlAt(r, k), c0 = curlAt(r, Math.max(0, k - 2)), y0 = off * unit; if (!k) ctx.moveTo(c1[0], c1[1] + y0); else ctx.quadraticCurveTo(c0[0], c0[1] + y0, (c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2 + y0); }
-        ctx.lineWidth = w * unit; ctx.strokeStyle = c; ctx.stroke();
-      }
-    }
-    for (let i = bits.length - 1; i >= 0; i--) {
-      const b = bits[i]; b.life -= dt; if (b.life <= 0 || b.y > H + 20) { bits.splice(i, 1); continue; }
-      const slow = Math.exp(-b.drag * dt); b.vx = b.vx * slow + Math.sin(time * 3 + b.f) * 46 * unit * dt; b.vy = b.vy * slow + grav * 0.72 * dt;
-      b.x += b.vx * dt + Math.cos(b.f) * 22 * unit * dt; b.y += b.vy * dt; b.a += b.va * dt; b.f += b.vf * dt;
-      const turn = Math.cos(b.f), shine = Math.pow(Math.max(0, Math.sin(b.f)), 12);
-      ctx.setTransform(Math.cos(b.a), Math.sin(b.a), -Math.sin(b.a) * turn, Math.cos(b.a) * turn, b.x, b.y);
-      ctx.globalAlpha = Math.min(1, b.life * 2) * (0.5 + 0.5 * lamp); ctx.fillStyle = turn > 0 ? b.color : mix(b.color, 0, 0.35);
-      ctx.beginPath(); if (b.kind === 0) ctx.arc(0, 0, b.s * 0.62, 0, TAU); else if (b.kind === 1) { ctx.moveTo(0, -b.s); ctx.lineTo(b.s * 0.9, b.s * 0.7); ctx.lineTo(-b.s * 0.9, b.s * 0.7); } else ctx.rect(-b.s, -b.s * 0.5, b.s * 2, b.s);
-      ctx.fill(); if (shine > 0.3) { ctx.globalAlpha *= shine; ctx.fillStyle = "#fff"; ctx.fill(); }
-    }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
-    poppers.forEach(drawPopper);
+    drawFlecks(dt, lamp);
   };
   const frame = (now: number) => {
     raf = 0; const dt = Math.min(0.034, (now - (last || now)) / 1000); last = now; time += dt;
@@ -263,20 +222,22 @@ function mountPartyNeon(root: HTMLElement, initial: Required<PartyNeonProps>) {
     const r = canvas.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H, m = 12 * unit;
     return letters.findIndex((L) => x > L.x - m && x < L.x + L.w + m && y > L.y - m * 2 && y < L.y + 118 * unit);
   };
-  const touchOff = (i: number, big = false) => {
-    const L = letters[i]; if (!L || L.cool > 0) return; L.cool = 0.55; pop(L, big);
-    // First touch of a word sets its neighbours off as well, one after the other.
-    if (!greeted) { greeted = true; letters.forEach((n, k) => { if (k !== i && Math.abs(k - i) % 3 === 0) setTimeout(() => { if (alive) pop(n); }, 90 * Math.abs(k - i)); }); }
+  const touch = (i: number, k = 1) => {
+    const L = letters[i]; if (!L || L.cool > 0) return; L.cool = 0.7; L.target = 1; release(L, k);
+    // The light runs on into the letters either side, a little weaker each time.
+    letters.forEach((n, q) => { const d = Math.abs(q - i); if (d && d < 5) { n.ripple = 0.07 * d; n.gain = 0.5 / d; } }); wake();
   };
-  let alive = true;
-  const onMove = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; const i = which(e); canvas.style.cursor = i >= 0 ? "pointer" : ""; if (i !== hover) { hover = i; if (i >= 0) touchOff(i); } };
-  const onLeave = () => { hover = -1; greeted = false; };
-  const onClick = (e: MouseEvent) => { const i = which(e as PointerEvent); if (i >= 0) { letters[i].cool = 0; touchOff(i, true); } };
+  const onMove = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H; if (air.on) { air.vx += (x - air.x) * 5; air.vy += (y - air.y) * 5; const v = Math.hypot(air.vx, air.vy), m = 900 * unit; if (v > m) { air.vx *= m / v; air.vy *= m / v; } } air.x = x; air.y = y; air.on = 1; lean.tx = (0.5 - x / W) * 16 * unit; lean.ty = (0.5 - y / H) * 10 * unit;
+    if (e.pointerType !== "mouse") return; const i = which(e); canvas.style.cursor = i >= 0 ? "pointer" : ""; if (i !== hover) { hover = i; if (i >= 0) touch(i); }
+  };
+  const onLeave = () => { hover = -1; air.on = 0; lean.tx = lean.ty = 0; };
+  const onClick = (e: MouseEvent) => { const i = which(e as PointerEvent); if (i >= 0) { letters[i].cool = 0; touch(i, 2.2); } };
   canvas.addEventListener("pointermove", onMove); canvas.addEventListener("pointerleave", onLeave); canvas.addEventListener("click", onClick);
 
   const fit = () => {
     dpr = Math.min(2, window.devicePixelRatio || 1); const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
-    if (!w || (w === W && h === H)) return; W = canvas.width = w; H = canvas.height = h; bits.length = ribbons.length = poppers.length = 0; build(); draw(0); wake();
+    if (!w || (w === W && h === H)) return; W = canvas.width = w; H = canvas.height = h; flecks.length = 0; build(); draw(0); wake();
   };
   const ro = new ResizeObserver(fit); ro.observe(canvas);
   const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = 0; wake(); }); io.observe(canvas);
@@ -287,7 +248,7 @@ function mountPartyNeon(root: HTMLElement, initial: Required<PartyNeonProps>) {
       const redo = (["text", "colors", "size", "thickness", "spacing", "glow", "bricks", "wall"] as const).some((k) => n[k] !== o[k]);
       o = n; if (redo) build(); if (still.matches) draw(0); wake();
     },
-    destroy() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", onShow); still.removeEventListener("change", onShow); canvas.remove(); },
+    destroy() { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", onShow); still.removeEventListener("change", onShow); canvas.remove(); },
   };
 }
 /* engine:end */
@@ -302,7 +263,6 @@ export default function PartyNeon({
   flicker = 0.35,
   poppers = true,
   confetti = 1,
-  streamers = true,
   bricks = true,
   wall = "#3a3340",
 }: PartyNeonProps) {
@@ -310,10 +270,10 @@ export default function PartyNeon({
   const engine = useRef<ReturnType<typeof mountPartyNeon> | null>(null);
 
   useEffect(() => {
-    const options = { text, colors, size, thickness, spacing, glow, flicker, poppers, confetti, streamers, bricks, wall };
+    const options = { text, colors, size, thickness, spacing, glow, flicker, poppers, confetti, bricks, wall };
     if (engine.current) engine.current.update(options);
     else if (ref.current) engine.current = mountPartyNeon(ref.current, options);
-  }, [text, colors, size, thickness, spacing, glow, flicker, poppers, confetti, streamers, bricks, wall]);
+  }, [text, colors, size, thickness, spacing, glow, flicker, poppers, confetti, bricks, wall]);
 
   useEffect(
     () => () => {

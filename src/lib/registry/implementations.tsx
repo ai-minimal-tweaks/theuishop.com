@@ -55,4 +55,4 @@ export const IMPLEMENTATIONS: Record<string, Impl> = {
 /** Components that fill their container (backgrounds, canvases). */
 export const FILL_COMPONENTS = new Set(["Aurora", "Particles", "Beams", "MeshGradient", "Starfield", "InteractiveOrb", "Carousel3D", "GlassCarousel", "WardrobeRail", "ZeroGravity", "KoiPond", "CheeringCrowd", "LiquidShowcase", "PartyNeon", "HorizonGlyphs", "CornerShop"]);
 /** Heavy components rendered as static posters in grid thumbnails until hovered. */
-export const HEAVY_COMPONENTS = new Set(["InteractiveOrb", "CornerShop"]);
+export const HEAVY_COMPONENTS = new Set(["InteractiveOrb", "CornerShop", "CheeringCrowd"]);

@@ -10,7 +10,7 @@ const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
   loading: () => <div className="h-full min-h-24 animate-pulse bg-fg/[.02]" />,
 });
 
-export type Lang = "tsx" | "json" | "html" | "css" | "js" | "bash" | "md" | "jsx" | "text";
+export type Lang = "tsx" | "ts" | "json" | "html" | "css" | "js" | "bash" | "md" | "jsx" | "text";
 
 function useExtensions(lang: Lang, label: string) {
   const [ext, setExt] = useState<unknown[]>([]);
@@ -21,7 +21,7 @@ function useExtensions(lang: Lang, label: string) {
       if (lang === "json") e = [(await import("@codemirror/lang-json")).json()];
       else if (lang === "html") e = [(await import("@codemirror/lang-html")).html()];
       else if (lang === "css") e = [(await import("@codemirror/lang-css")).css()];
-      else if (lang === "tsx" || lang === "jsx" || lang === "js") e = [(await import("@codemirror/lang-javascript")).javascript({ jsx: true, typescript: lang === "tsx" })];
+      else if (lang === "tsx" || lang === "ts" || lang === "jsx" || lang === "js") e = [(await import("@codemirror/lang-javascript")).javascript({ jsx: true, typescript: lang === "tsx" || lang === "ts" })];
       const { EditorView } = await import("@codemirror/view");
       e.push(EditorView.lineWrapping, EditorView.contentAttributes.of({ "aria-label": label }));
       if (!cancelled) setExt(e);

@@ -229,6 +229,30 @@ mountKoiPond(document.querySelector('.koi-pond'), ${JSON.stringify(v, null, 2).r
     js: `${SHOWCASE_ENGINES.CheeringCrowd}
 mountCheeringCrowd(document.querySelector('.cheering-crowd'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
   }),
+  LiquidShowcase: (v) => ({
+    fill: true,
+    body: `<div class="liquid-showcase"></div>`,
+    css: `.liquid-showcase{position:relative;width:100%;height:100vh;overflow:hidden}`,
+    // "<" is escaped so that text such as "</script>" cannot end the inline script.
+    js: `${SHOWCASE_ENGINES.LiquidShowcase}
+mountLiquidShowcase(document.querySelector('.liquid-showcase'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
+  }),
+  PartyNeon: (v) => ({
+    fill: true,
+    body: `<div class="party-neon"></div>`,
+    css: `.party-neon{position:relative;width:100%;height:100vh;overflow:hidden}`,
+    // "<" is escaped so that text such as "</script>" cannot end the inline script.
+    js: `${SHOWCASE_ENGINES.PartyNeon}
+mountPartyNeon(document.querySelector('.party-neon'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
+  }),
+  HorizonGlyphs: (v) => ({
+    fill: true,
+    body: `<canvas class="horizon-glyphs" aria-hidden="true"></canvas>`,
+    css: `.horizon-glyphs{position:relative;display:block;width:100%;height:100vh;background:#020204}`,
+    // "<" is escaped so that text such as "</script>" cannot end the inline script.
+    js: `${SHOWCASE_ENGINES.HorizonGlyphs}
+mountHorizonGlyphs(document.querySelector('.horizon-glyphs'), ${JSON.stringify(v, null, 2).replace(/</g, "\\u003c")});`,
+  }),
   GlassCarousel: (v) => ({
     fill: true,
     body: `<canvas class="glass-carousel" tabindex="0" role="img" aria-label="Carousel of nine illustrated cards on a diagonal. Use the left and right arrow keys to move."></canvas>`,

@@ -14,6 +14,8 @@ import { onTick } from "../people/Troupe";
 
 const IDS = ["koi-pond", "party-neon", "corner-shop", "glass-carousel", "interactive-orb", "zero-gravity", "horizon-glyphs", "wardrobe-rail", "cheering-crowd", "liquid-showcase", "holo-card", "aurora", "tilted-card", "particles", "glass-card", "mesh-gradient"];
 const COUNT = 23;
+/** Sizes the headline's blur may take, in pixels. */
+const SMEARS = [1, 2, 3, 5, 8, 12, 18, 27, 44];
 const ASPECT = 800 / 550;
 const SLICES = 12;
 
@@ -193,8 +195,10 @@ export function Ribbon({ stage, lines }: { /** The element whose scroll drives t
       const fade = 1 - smooth(reach - 5, reach - 0.5, head);
       aside.style.opacity = fade.toFixed(3);
       aside.style.visibility = fade < 0.02 ? "hidden" : "";
-      smear += (Math.min(W * 0.05, speed * 0.036) - smear) * (dt ? 1 - Math.exp(-14 * dt) : 1);
-      const s = smear < 0.5 ? 0 : Math.round(smear * 2) / 2;
+      smear += (Math.min(W * 0.034, 44, speed * 0.036) - smear) * (dt ? 1 - Math.exp(-14 * dt) : 1);
+      // A handful of sizes only: every new one costs the browser a fresh surface. Words that have left are not drawn at all.
+      const out = shift > W * 1.02, s = out || smear < 0.5 ? 0 : SMEARS.find((v) => v >= smear) ?? SMEARS[SMEARS.length - 1];
+      top.style.visibility = bottom.style.visibility = out ? "hidden" : "";
       if (s === smeared) return;
       smeared = s;
       blurs.forEach((b) => b.setAttribute("stdDeviation", `${s} 0`));

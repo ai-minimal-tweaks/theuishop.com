@@ -95,7 +95,7 @@ export function ExplorePage() {
       <div>
         <div className="px-4 pb-[130px] pt-14 text-center md:pb-[190px] md:pt-20">
           <h1 className="display text-[19vw] sm:text-[110px] lg:text-[150px]">Gallery</h1>
-          <p className="mx-auto mt-4 max-w-[480px] text-[19px] leading-7 text-muted md:text-[22px] md:leading-8">Come in and look around. Nothing here is behind glass.</p>
+          <p className="mx-auto mt-4 max-w-[540px] text-balance text-[19px] leading-7 text-muted md:text-[22px] md:leading-8">Our picks, the newest components and every category, all with live previews.</p>
         </div>
         <div className="relative">
           <Troupe
@@ -112,7 +112,7 @@ export function ExplorePage() {
         </div>
       </div>
 
-      <Room title="The good wall" note="Our own favourites, hung at eye level. Point at one and it comes to life.">
+      <Room title="Our picks" note="The components we recommend looking at first.">
         <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {picks.map((d) => (
             <GalleryFrame key={d.id} def={d} />
@@ -120,7 +120,7 @@ export function ExplorePage() {
         </div>
       </Room>
 
-      <Room title="Paint still wet" note="The newest pieces in the building. Mind your sleeves.">
+      <Room title="Newest components" note="The latest additions to the library.">
         <div className="grid gap-x-5 gap-y-10 md:grid-cols-3">
           {newest.map((d) => (
             <GalleryFrame key={d.id} def={d} />
@@ -129,7 +129,7 @@ export function ExplorePage() {
       </Room>
 
       {recentDefs.length > 0 && (
-        <Room title="You stopped at these" note="We kept your place.">
+        <Room title="Recently viewed" note="Components you have opened in this browser.">
           <div className="grid gap-x-5 gap-y-10 md:grid-cols-3">
             {recentDefs.map((d) => (
               <GalleryFrame key={d.id} def={d} />
@@ -138,7 +138,7 @@ export function ExplorePage() {
         </Room>
       )}
 
-      <Room title="Every wing" note="One room for each kind of component. Take your time.">
+      <Room title="Browse by category" note="Open a category to see all of its components.">
         <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {wings.map((c) => (
             <div key={c.id}>

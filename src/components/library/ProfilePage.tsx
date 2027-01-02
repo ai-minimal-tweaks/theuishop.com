@@ -25,13 +25,13 @@ export function ProfilePage() {
         <Avatar size={72} />
         <div>
           <h1 className="display text-5xl md:text-7xl">{profile.name || "Guest"}</h1>
-          <p className="mt-2 text-[15px] text-muted">@{profile.handle}, shopping from this browser</p>
+          <p className="mt-2 text-[15px] text-muted">@{profile.handle}, stored in this browser</p>
         </div>
         <div className="grid w-full auto-cols-fr grid-flow-col gap-3 md:ml-auto md:w-auto">
           {[
             { label: "In your bag", value: bag.length, href: "/bag" },
             { label: "Saved", value: saved.length, href: "/bag#saved" },
-            ...(userComponents.length ? [{ label: "Made by you", value: userComponents.length, href: "#mine" }] : []),
+            ...(userComponents.length ? [{ label: "Your components", value: userComponents.length, href: "#mine" }] : []),
           ].map((s) => (
             <Link key={s.label} href={s.href} className="rounded-[20px] bg-lime px-6 py-4 text-ink transition-colors hover:bg-sky">
               <p className="text-3xl font-bold">{s.value}</p>
@@ -53,7 +53,7 @@ export function ProfilePage() {
             <input type="range" className="shop-range mt-3 w-full" min={0} max={360} value={profile.hue} style={{ ["--fill" as string]: `${(profile.hue / 360) * 100}%` }} onChange={(e) => actions.updateProfile({ hue: Number(e.target.value) })} aria-label="Avatar colour" />
           </Field>
         </div>
-        <p className="mt-6 border-t border-line pt-6 text-[15px] text-muted">Everything stays in this browser. Export a copy to back it up or move it somewhere else.</p>
+        <p className="mt-6 border-t border-line pt-6 text-[15px] text-muted">Your bag, saved components and settings are stored only in this browser. Export a copy to back them up or move them to another browser.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button
             onClick={() => {

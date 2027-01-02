@@ -5,7 +5,7 @@ import { CAST, type Look, type Prop, type Who } from "./cast";
 import { Person } from "./Person";
 import { act, type Act } from "./rig";
 
-export function Portrait({ who, does = "stand", with: prop, close, className }: { who: Who; does?: Act; with?: Prop; /** Head and shoulders only. */ close?: boolean; className?: string }) {
+export function Portrait({ who, does = "stand", with: prop, close, whole, className }: { who: Who; does?: Act; with?: Prop; /** Head and shoulders only. */ close?: boolean; /** Never crop: fit the whole person in. */ whole?: boolean; className?: string }) {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const svg = ref.current!, p = new Person(CAST[who] as Look);
@@ -16,5 +16,5 @@ export function Portrait({ who, does = "stand", with: prop, close, className }: 
     return () => p.root.remove();
   }, [who, does, prop]);
   const kid = (CAST[who] as Look).size;
-  return <svg ref={ref} aria-hidden viewBox={close ? (kid ? "-40 -222 84 84" : "-40 -226 84 84") : "-100 -226 210 262"} preserveAspectRatio="xMidYMax slice" className={className} />;
+  return <svg ref={ref} aria-hidden viewBox={close ? (kid ? "-40 -222 84 84" : "-40 -226 84 84") : "-100 -226 210 262"} preserveAspectRatio={whole ? "xMidYMax meet" : "xMidYMax slice"} className={className} />;
 }

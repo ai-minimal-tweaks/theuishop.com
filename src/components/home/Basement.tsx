@@ -91,7 +91,7 @@ export function ZoomOut() {
 
 /* =================================== 11: THE TUMBLE =================================== */
 
-const LINE: [string, string][] = [["Press it", "magnetic-button"], ["Drag it", "liquid-showcase"], ["Dress it up", "wardrobe-rail"], ["Light it up", "party-neon"], ["Take it home", "corner-shop"]];
+const LINE: [string, string][] = [["Buttons", "magnetic-button"], ["Text effects", "party-neon"], ["Backgrounds", "aurora"], ["Cards", "holo-card"], ["Layouts", "corner-shop"], ["3D", "interactive-orb"]];
 
 export function Tumble() {
   return (
@@ -136,24 +136,24 @@ export function Doors() {
     <Scene className="px-4 pt-5 md:px-8">
       <div className="mx-auto grid max-w-[1280px] gap-5 md:grid-cols-2">
         <Link href="/explore" data-pick="Gallery" className={`${door} bg-[#ff8d74] text-ink`}>
-          <Portrait who="noor" does="wave" className="absolute right-0 top-[4%] h-[52%] w-[64%] md:right-[2%] md:top-[6%] md:h-[88%] md:w-[62%] origin-bottom transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-rotate-3 group-hover:scale-105" />
+          <Portrait whole who="noor" does="wave" className="absolute right-0 top-[4%] h-[52%] w-[64%] md:right-[2%] md:top-[6%] md:h-[88%] md:w-[62%] origin-bottom transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-rotate-3 group-hover:scale-105" />
           <h2 className="display relative text-[40px] md:text-[56px]">
-            <Words text="Wander" />
+            <Words text="Visit" />
             <br />
             <Words text="the gallery" from={1} />
           </h2>
-          <p className="relative mt-3 max-w-[22ch] text-[17px] leading-6">Our favourites, hung on one long wall.</p>
-          <span className="pill pill-ink relative mt-5 w-fit px-5 text-[16px]">Come in</span>
+          <p className="relative mt-3 max-w-[22ch] text-[17px] leading-6">See our picks, the newest components and every category.</p>
+          <span className="pill pill-ink relative mt-5 w-fit px-5 text-[16px]">Open the gallery</span>
         </Link>
-        <Link href="/docs" data-pick="Manual" className={`${door} bg-sky text-ink`}>
-          <Portrait who="theo" does="think" className="absolute right-0 top-[4%] h-[52%] w-[64%] md:right-[2%] md:top-[6%] md:h-[88%] md:w-[62%] origin-bottom transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-3 group-hover:scale-105" />
+        <Link href="/docs" data-pick="Docs" className={`${door} bg-sky text-ink`}>
+          <Portrait whole who="theo" does="think" className="absolute right-0 top-[4%] h-[52%] w-[64%] md:right-[2%] md:top-[6%] md:h-[88%] md:w-[62%] origin-bottom transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-3 group-hover:scale-105" />
           <h2 className="display relative text-[40px] md:text-[56px]">
             <Words text="Read" />
             <br />
-            <Words text="the manual" from={1} />
+            <Words text="the docs" from={1} />
           </h2>
-          <p className="relative mt-3 max-w-[22ch] text-[17px] leading-6">How to put a piece into your own project.</p>
-          <span className="pill pill-ink relative mt-5 w-fit px-5 text-[16px]">Open it</span>
+          <p className="relative mt-3 max-w-[22ch] text-[17px] leading-6">Learn how to add a component to your project.</p>
+          <span className="pill pill-ink relative mt-5 w-fit px-5 text-[16px]">Open the docs</span>
         </Link>
       </div>
     </Scene>

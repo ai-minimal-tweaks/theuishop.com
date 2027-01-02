@@ -1,7 +1,7 @@
 # The UI Shop (theuishop.com)
 
-A shop for animated UI components. Browse them running, tweak them with
-schema-generated controls, and export JSON, React, HTML/CSS, Tailwind or a ZIP. Import components
+A library of animated UI components for websites. Preview each one live, change its settings, and
+export the code as React, HTML/CSS, Tailwind, JSON or a ZIP. Import components
 from Claude Code, Figma Make, React, HTML/CSS or JSON.
 
 ## Run

@@ -16,8 +16,8 @@ const fallback = Inter_Tight({ variable: "--font-fallback", subsets: ["latin"], 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"], preload: false });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], preload: false });
 
-const TITLE = "The UI Shop: animated components you can try before you copy";
-const DESCRIPTION = "A shop for interface motion. Pick up any component, play with every setting while it runs, then take it home as React, HTML, Tailwind or JSON.";
+const TITLE = "The UI Shop: animated UI components for React and HTML";
+const DESCRIPTION = "A library of animated components for websites. Preview each one live, change its settings, then copy the code for React, HTML or Tailwind.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://theuishop.com"),

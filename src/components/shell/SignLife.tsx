@@ -12,20 +12,20 @@ import { cn } from "../ui";
 import { makeRadio, type Radio } from "./radio";
 
 /* Where each piece floats, in percent of the sign, its size in pixels, and how near it seems (nearer ones move more). */
-type Piece = { what: GlyphName | "button" | "search" | "price"; x: number; y: number; size: number; near: number; phone?: boolean };
+type Piece = { what: GlyphName | "button" | "search" | "copy"; x: number; y: number; size: number; near: number; phone?: boolean };
 const PIECES: Piece[] = [
   { what: "bag", x: 8, y: 22, size: 92, near: 1.1, phone: true },
   { what: "toggle", x: 21, y: 38, size: 96, near: 0.7 },
   { what: "button", x: 30, y: 13, size: 168, near: 0.9, phone: true },
   { what: "heart", x: 44, y: 32, size: 74, near: 1.3, phone: true },
   { what: "cursor", x: 55, y: 14, size: 58, near: 1.5, phone: true },
-  { what: "search", x: 71, y: 29, size: 214, near: 0.6 },
+  { what: "search", x: 71, y: 29, size: 244, near: 0.6 },
   { what: "tag", x: 78, y: 17, size: 84, near: 1, phone: true },
   { what: "star", x: 91, y: 37, size: 72, near: 1.3, phone: true },
   { what: "slider", x: 73, y: 52, size: 82, near: 0.7 },
   { what: "receipt", x: 15, y: 10, size: 66, near: 0.8 },
   { what: "swatch", x: 35, y: 41, size: 60, near: 1.1 },
-  { what: "price", x: 88, y: 60, size: 84, near: 1.4 },
+  { what: "copy", x: 88, y: 60, size: 84, near: 1.4 },
   { what: "check", x: 4, y: 52, size: 56, near: 1.4 },
   { what: "hanger", x: 66, y: 9, size: 74, near: 0.8 },
   { what: "basket", x: 50, y: 52, size: 74, near: 1.5, phone: true },
@@ -34,14 +34,14 @@ const PIECES: Piece[] = [
 function Drawn({ what }: { what: Piece["what"] }) {
   const base = "flex items-center whitespace-nowrap rounded-full border-[3px] border-ink font-bold tracking-[-0.04em] text-ink";
   if (what === "button") return <span className={cn(base, "justify-center bg-lime py-[9%] text-[clamp(14px,1.5vw,26px)]")}>Add to bag</span>;
-  if (what === "price") return <span className={cn(base, "justify-center bg-white py-[12%] text-[clamp(15px,1.5vw,26px)]")}>Free</span>;
+  if (what === "copy") return <span className={cn(base, "justify-center bg-white py-[12%] text-[clamp(15px,1.5vw,26px)]")}>Copy</span>;
   if (what === "search")
     return (
       <span className={cn(base, "gap-3 bg-white px-4 py-[6%] text-[clamp(14px,1.25vw,22px)]")}>
-        <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden>
+        <svg viewBox="0 0 20 20" className="h-5 w-5 shrink-0" aria-hidden>
           <path d="M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Zm4.500-1.500L17 17" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" />
         </svg>
-        Something shiny
+        Search components
       </span>
     );
   return <Glyph name={what} className="block w-full" />;
@@ -195,7 +195,7 @@ export default function SignLife() {
             <span key={i} className="radio-bar h-full w-[3px] rounded-full bg-ink" style={{ animationDelay: `${-i * 0.23}s`, animationDuration: `${0.5 + (i % 3) * 0.13}s` }} />
           ))}
         </span>
-        {on ? "Turn the music off" : "Play some music"}
+        {on ? "Turn music off" : "Play music"}
       </button>
     </>
   );

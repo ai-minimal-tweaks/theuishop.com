@@ -76,12 +76,12 @@ export function Crowd() {
         ))}
         <div className="order-2 px-4 py-6">
           <h2 className="display text-[44px] sm:text-[60px] lg:text-[84px]">
-            <Words text="You’ll find" />
+            <Words text="Components for" />
             <br />
-            <Words text="something you like" from={2} />
+            <Words text="every part of a site" from={2} />
           </h2>
           <p className="mx-auto mt-4 max-w-[36ch] text-[18px] leading-7 text-muted md:text-[20px] md:leading-8">
-            <Words text="Headlines, buttons, backgrounds, whole scenes. And somebody to show you round." delay={0.5} step={0.05} />
+            <Words text="Text effects, backgrounds, cards, navigation, buttons, layouts, forms and 3D." delay={0.5} step={0.05} />
           </p>
         </div>
       </div>
@@ -100,7 +100,7 @@ const TOUR: Look[] = [
   { radius: 34, size: 32, color: "#d7ff81" },
   { radius: 20, size: 27, color: "#16171b" },
 ];
-const FORMATS = ["React", "HTML and CSS", "Tailwind", "JSON", "One big ZIP"];
+const FORMATS = ["React", "HTML and CSS", "Tailwind", "JSON", "ZIP download"];
 
 function Box({ className, title, body, children, pick }: { className?: string; title: string; body: string; children: React.ReactNode; pick: string }) {
   return (
@@ -148,13 +148,13 @@ export function Features() {
   return (
     <Scene className="px-4 pt-32 md:px-8 md:pt-44">
       <h2 className="display mx-auto max-w-[900px] text-center text-[38px] sm:text-[48px] lg:text-[64px]">
-        <Words text="Made to be" />
+        <Words text="What you can do" />
         <br />
-        <Words text="messed about with" from={3} />
+        <Words text="with each component" from={4} />
       </h2>
       <div ref={ref} className="mx-auto mt-12 grid max-w-[1120px] gap-5 md:mt-16 md:grid-cols-2">
         <div className="flex flex-col gap-5">
-          <Box pick="Dials" className="min-h-[560px] border border-line bg-white" title="Turn the dials" body="Nothing to install first. Move something and watch it answer.">
+          <Box pick="Dials" className="min-h-[560px] border border-line bg-white" title="Change the settings" body="Move a control and the preview updates straight away. There is nothing to install.">
             <div className="grid h-[250px] place-items-center">
               <span className="inline-block whitespace-nowrap font-bold tracking-[-0.03em] transition-all duration-700 ease-[cubic-bezier(.16,1,.3,1)]" style={{ background: look.color, color: light ? "#16171b" : "#fff", borderRadius: look.radius, fontSize: look.size, padding: `${look.size * 0.62}px ${look.size * 1.15}px`, lineHeight: 1 }}>
                 Get started
@@ -183,7 +183,7 @@ export function Features() {
               </div>
             </div>
           </Box>
-          <Box pick="No account" className="min-h-[440px] bg-[#ffd9e6] text-ink" title="Walk straight in" body="There is no account to make. Your bag and every change you make stay in this browser.">
+          <Box pick="No account" className="min-h-[440px] bg-[#ffd9e6] text-ink" title="Use it without an account" body="Your bag, saved components and settings are stored in this browser.">
             <div className="absolute inset-x-0 bottom-0 border-b-[3px] border-ink">
               <Troupe
                 className="bottom-0"
@@ -197,7 +197,7 @@ export function Features() {
           </Box>
         </div>
         <div className="flex flex-col gap-5 md:pt-24">
-          <Box pick="Code" className="min-h-[470px] bg-cobalt text-white" title="Leave with the real thing" body="This is the code for the button beside it, with your settings already in.">
+          <Box pick="Code" className="min-h-[470px] bg-cobalt text-white" title="Copy the code" body="This is the code for the example button, with your settings already in it.">
             <pre className="p-7 pb-0 font-mono text-[15px] leading-[1.9] md:p-9 md:pb-0 md:text-[17px]">
               <code>
                 <span className="text-sky">&lt;Button</span>
@@ -225,7 +225,7 @@ export function Features() {
               {done ? "Copied" : "Copy"}
             </button>
           </Box>
-          <Box pick="Formats" className="min-h-[530px] bg-ink text-white" title="Packed how you like it" body="Each page lists the ways you can take that piece home.">
+          <Box pick="Formats" className="min-h-[530px] bg-ink text-white" title="Choose a format" body="Copy the code or download a ZIP. Each component page lists the formats it supports.">
             <div aria-label={FORMATS.join(", ")} className="relative h-[330px] overflow-hidden">
               {FORMATS.map((f, i) => {
                 const n = FORMATS.length, d = ((i - turn) % n + n + Math.floor(n / 2)) % n - Math.floor(n / 2);
@@ -273,12 +273,12 @@ export function JustIn() {
       <div className="mx-auto max-w-[1280px] px-4 md:px-8 xl:px-0">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <h2 className="display text-[38px] sm:text-[48px] lg:text-[64px]">
-            <Words text="Fresh off" />
+            <Words text="Recently added" />
             <br />
-            <Words text="the workbench" from={2} />
+            <Words text="components" from={2} />
           </h2>
           <Link href="/components?sort=newest" className="focus-in pill px-5 text-[16px]" style={{ ["--d" as string]: "0.4s" }}>
-            See what’s new
+            View the newest
           </Link>
         </div>
       </div>

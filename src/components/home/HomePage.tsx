@@ -8,6 +8,7 @@ import { Portrait } from "../people/Portrait";
 import { Troupe } from "../people/Troupe";
 import { cn } from "../ui";
 import { type Beat, between, type Card, clamp, Deck, type Entrance, inOut, out, type Spot } from "./Deck";
+import { Glass, GlassButton } from "./GlassButton";
 import { Ribbon } from "./Ribbon";
 import { Scene, Tag, Words } from "./Words";
 
@@ -31,6 +32,7 @@ function Hero() {
     <div ref={stage} className="relative h-[400svh] motion-reduce:h-auto">
       <Scene now className="sticky top-16 h-[calc(100svh-64px)] px-2 pb-2 text-center md:px-3 md:pb-3">
         <div className="hero-sheet relative h-full overflow-hidden rounded-[24px] md:rounded-[32px]">
+          <Glass />
           <Ribbon stage={stage} lines={[top, bottom, aside]} />
           <h1 className="pointer-events-none absolute inset-0 z-10">
             {/* The outer span places the line, the inner one is moved by the scroll. */}
@@ -49,13 +51,10 @@ function Hero() {
             <p className="absolute inset-x-6 top-[45.5%] mx-auto max-w-[680px] -translate-y-1/2 text-balance text-[16px] font-medium leading-[1.4] text-cobalt md:top-[49.5%] md:text-[18px]">
               <Words text="The UI Shop is a library of animated components for React and HTML websites. Preview one, change its settings, then copy the code." delay={0.7} step={0.03} />
             </p>
-            <div className="absolute inset-x-0 top-[70%] flex justify-center gap-2.5 md:top-[76%]">
-              <Link href="/components" className="focus-in pill px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1s" }}>
-                Browse components
-              </Link>
-              <Link href="/explore" className="focus-in pill pill-line px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1.15s" }}>
-                Visit the gallery
-              </Link>
+            <div className="absolute inset-x-3 top-[67%] flex flex-wrap justify-center gap-2.5 md:top-[76%] md:gap-3">
+              <GlassButton href="/components" tint="cobalt" delay={1}>Browse Components</GlassButton>
+              <GlassButton href="/explore" tint="clear" delay={1.12}>Visit Gallery</GlassButton>
+              <GlassButton href="/artefacts/book/how-to-build-with-ai" tint="lime" delay={1.24}>How to Build with AI</GlassButton>
             </div>
             <p aria-hidden className="absolute inset-x-0 bottom-[3%] flex flex-col items-center gap-2 text-[14px] font-medium motion-reduce:hidden">
               Scroll to explore

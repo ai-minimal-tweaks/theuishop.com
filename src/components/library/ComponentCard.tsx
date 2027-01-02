@@ -185,28 +185,50 @@ export function SourceBadge({ platform }: { platform: ComponentDefinition["sourc
   return <span className="text-[11px] text-subtle">{SOURCE_LABELS[platform]}</span>;
 }
 
-/** Adds a component to the bag. `full` spells the action out; otherwise it is a compact icon button. */
-export function SaveButton({ id, full, className }: { id: string; full?: boolean; className?: string }) {
-  const saved = useStore((s) => s.saved.includes(id));
+/** Adds a component to the bag, to download with the rest. `full` spells the action out. */
+export function BagButton({ id, full, className }: { id: string; full?: boolean; className?: string }) {
+  const packed = useStore((s) => s.bag.includes(id));
   return (
     <button
-      aria-label={saved ? "Take out of bag" : "Add to bag"}
-      aria-pressed={saved}
+      aria-label={packed ? "Take out of bag" : "Add to bag"}
+      aria-pressed={packed}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        const now = actions.toggleSaved(id);
+        const now = actions.toggle("bag", id);
         toast(now ? "In the bag" : "Put back on the shelf", { tone: now ? "success" : "default" });
       }}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-2 rounded-full border font-medium text-ink transition-[transform,background-color,border-color] active:scale-90",
         full ? "h-9 px-4 text-sm" : "h-10 w-10",
-        saved ? "border-lime bg-lime" : "border-line-strong bg-white hover:border-ink",
+        packed ? "border-lime bg-lime" : "border-line-strong bg-white hover:border-ink",
         className,
       )}
     >
-      {saved ? <Check size={17} strokeWidth={2.4} /> : full ? null : <Plus size={18} strokeWidth={2.2} />}
-      {full && (saved ? "In your bag" : "Add to bag")}
+      {packed ? <Check size={17} strokeWidth={2.4} /> : full ? null : <Plus size={18} strokeWidth={2.2} />}
+      {full && (packed ? "In your bag" : "Add to bag")}
+    </button>
+  );
+}
+
+/** Saves a component for later. The heart fills and gives a little leap. */
+export function HeartButton({ id, name, className }: { id: string; name: string; className?: string }) {
+  const saved = useStore((s) => s.saved.includes(id));
+  return (
+    <button
+      aria-label={saved ? `Remove ${name} from saved` : `Save ${name}`}
+      aria-pressed={saved}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const now = actions.toggle("saved", id);
+        toast(now ? "Saved for later" : "No longer saved", { tone: now ? "success" : "default" });
+      }}
+      className={cn("heart grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink transition-transform duration-300 active:scale-90", saved && "heart-on", className)}
+    >
+      <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" aria-hidden>
+        <path d="M12 20.5C6.4 16.4 2.8 13 2.8 8.8A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 9.2 2.4c0 4.2-3.6 7.6-9.2 11.7Z" strokeWidth="2" strokeLinejoin="round" />
+      </svg>
     </button>
   );
 }
@@ -238,8 +260,9 @@ export function ComponentCard({ def, index = 0, enter = false, eager = false }: 
       onClick={() => router.push(href)}
       className={cn("group h-full min-w-0 cursor-pointer text-fg", enter && "card-in")}
     >
-      <div data-pick={def.name} className="overflow-hidden rounded-2xl border border-line">
+      <div data-pick={def.name} className="relative overflow-hidden rounded-2xl border border-line">
         <LiveThumbnail def={def} active={hover} eager={eager} className="aspect-[16/11] w-full" />
+        <HeartButton id={def.id} name={def.name} className="absolute right-3 top-3 z-20" />
       </div>
       <div className="flex items-center gap-3 px-0.5 pt-3">
         <div className="min-w-0 flex-1">
@@ -248,7 +271,7 @@ export function ComponentCard({ def, index = 0, enter = false, eager = false }: 
           </Link>
           <p className="mt-0.5 truncate text-[14px] text-muted">{kindLine(def)}</p>
         </div>
-        <SaveButton id={def.id} />
+        <BagButton id={def.id} />
       </div>
     </article>
   );

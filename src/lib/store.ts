@@ -11,7 +11,10 @@ import type { ComponentDefinition, PropValues } from "./model";
 export type Profile = { name: string; handle: string; hue: number };
 
 export type State = {
+  /** Hearted, to come back to. */
   saved: string[];
+  /** Added to the bag, to download together. */
+  bag: string[];
   recent: { id: string; at: string }[];
   userComponents: ComponentDefinition[];
   configs: Record<string, PropValues>;
@@ -24,6 +27,7 @@ const LEGACY_KEY = "figmassets:v1";
 
 const EMPTY: State = {
   saved: [],
+  bag: [],
   recent: [],
   userComponents: [],
   configs: {},
@@ -47,6 +51,11 @@ function load() {
     }
     const parsed = JSON.parse(raw) as Partial<State> & { collections?: unknown };
     delete parsed.collections; // collections were removed; drop legacy data
+    // The bag used to be the only list, and was stored as `saved`. What people had in it stays in the bag.
+    if (!parsed.bag) {
+      parsed.bag = parsed.saved ?? [];
+      parsed.saved = [];
+    }
     unchecked = parsed.userComponents?.length ? parsed.userComponents : null;
     state = { ...EMPTY, ...parsed, userComponents: [] };
     if (unchecked) void check();
@@ -124,16 +133,20 @@ export function useHydrated() {
   );
 }
 
+/** The lists as they are right now, for event handlers. */
+export const peek = () => getSnapshot();
+
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const actions = {
-  toggleSaved(id: string) {
-    let nowSaved = false;
+  /** Flips an item in one of the two lists and says whether it is now in it. */
+  toggle(list: "saved" | "bag", id: string) {
+    let now = false;
     set((s) => {
-      nowSaved = !s.saved.includes(id);
-      return { ...s, saved: nowSaved ? [id, ...s.saved] : s.saved.filter((x) => x !== id) };
+      now = !s[list].includes(id);
+      return { ...s, [list]: now ? [id, ...s[list]] : s[list].filter((x) => x !== id) };
     });
-    return nowSaved;
+    return now;
   },
   visit(id: string) {
     set((s) => ({ ...s, recent: [{ id, at: new Date().toISOString() }, ...s.recent.filter((r) => r.id !== id)].slice(0, 24) }));
@@ -159,6 +172,7 @@ export const actions = {
       ...s,
       userComponents: s.userComponents.filter((c) => c.id !== id),
       saved: s.saved.filter((x) => x !== id),
+      bag: s.bag.filter((x) => x !== id),
       recent: s.recent.filter((r) => r.id !== id),
     }));
   },

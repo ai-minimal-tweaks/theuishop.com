@@ -1,403 +1,345 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
-import { motion } from "motion/react";
+import dynamic from "next/dynamic";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
-import { CATEGORIES, getDefaults, type ComponentDefinition, type PropValue, type PropValues } from "@/lib/model";
-import { ComponentRenderer } from "../library/ComponentRenderer";
-import { ComponentCard, LiveThumbnail, SHELF_ITEM, SHELF_ROW } from "../library/ComponentCard";
-import { ControlsPanel } from "../playground/ControlsPanel";
-import { useExport } from "../playground/ExportPanel";
-import { CodeBlock } from "../ui/Code";
+import { LiveThumbnail } from "../library/ComponentCard";
+import { Portrait } from "../people/Portrait";
 import { Troupe } from "../people/Troupe";
 import { cn } from "../ui";
-import { Pipeline } from "./Pipeline";
-import { Ribbon } from "./Ribbon";
-import type { Part } from "../people/Troupe";
+import { type Beat, between, type Card, clamp, Deck, type Entrance, inOut, out, type Spot } from "./Deck";
+import { Scene, Tag, Words } from "./Words";
 
 const byId = (id: string) => BUILTIN_COMPONENTS.find((c) => c.id === id)!;
 
-function Heading({ title, body, className }: { title: string; body?: string; className?: string }) {
+/** A card showing a component's picture. Several are in view at once, so they stay small. */
+const shot = (id: string, eager = false): Card => ({
+  key: id,
+  name: byId(id).name,
+  href: `/components/${id}`,
+  // eslint-disable-next-line @next/next/no-img-element
+  face: <img src={id === "corner-shop" ? "/large/corner-shop-card.webp" : `/posters/${id}.webp`} alt="" draggable={false} loading={eager ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover" />,
+});
+
+/* ============================ 1 and 2: THE FAN, THE STAIRS ============================ */
+
+const FAN: Card[] = ["holo-card", "liquid-showcase", "corner-shop", "glass-carousel", "zero-gravity", "cheering-crowd", "koi-pond"].map((id) => shot(id, true));
+
+/* All the numbers below are shares of the window, measured from the reference: see .reanimate/home-flow/spec.md */
+const fan = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => {
+  const u = i - (n - 1) / 2, w = phone ? W * 0.33 : Math.min(W * 0.163, H * 0.3);
+  return { x: W / 2 + u * (phone ? W * 0.118 : Math.min(W * 0.089, w * 0.56)), y: H * (phone ? 0.54 : 0.575) + Math.pow(Math.abs(u) / 3, 2) * w * 0.09, w, r: u * 4 };
+};
+const pile = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => ({ x: W * (phone ? 0.85 : 0.47) - (n - 1 - i) * 1.5, y: H * (phone ? 0.66 : 0.7), w: phone ? W * 0.24 : Math.min(W * 0.145, H * 0.27), r: 0 });
+const stairs = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => (phone ? { x: W * (0.24 + i * 0.155), y: H * (0.7 + i * 0.055), w: W * 0.4, r: 0 } : { x: W * (0.47 + i * 0.128), y: H * (0.66 + i * 0.07), w: W * 0.193, r: 0 });
+
+const TRAVEL: Beat[] = [
+  { at: 0, spot: fan },
+  { at: 0.03, spot: fan },
+  { at: 0.46, spot: pile },
+  { at: 0.58, spot: pile },
+  { at: 1, spot: stairs },
+];
+
+/** The front card flies up from under the page, lands, and the rest slide out from behind it. */
+const arrive: Entrance = (i, n, t, s, home) => {
+  const begin = 0.1, land = 1.0, open = 0.98, spread = 1.12;
+  if (t > open + spread) return null;
+  const first = fan(Math.floor(n / 2), n, s), k = clamp((t - begin) / land), u = 1 - (1 - k) * (1 - k), up: Spot = { x: s.W / 2, y: s.H * 1.2 + (first.y - s.H * 1.2) * u, w: first.w * (1.25 - 0.25 * u), r: -24 + 19 * u };
+  // Quick to open, slow to settle: half way after a third of the time.
+  const v = inOut(Math.pow(clamp((t - open) / spread), 0.68));
+  return { ...between(up, home, v), o: i === n - 1 || t > begin + 0.55 ? 1 : 0 };
+};
+
+function Opening() {
+  const H1 = "display text-[11.3vw] sm:text-[66px] lg:text-[clamp(56px,min(6.2vw,11.5svh),104px)]";
+  const full = "relative min-h-[calc(100svh-64px)]";
   return (
-    <div className={cn("mx-auto max-w-3xl text-center", className)}>
-      <h2 className="display text-[38px] sm:text-[48px] lg:text-[60px]">{title}</h2>
-      {body && <p className="mx-auto mt-4 max-w-xl text-[18px] leading-7 text-muted md:text-[20px] md:leading-8">{body}</p>}
+    <div className="relative">
+      <Deck cards={FAN} plan={TRAVEL} entrance={arrive} />
+      <Scene now className={cn(full, "px-4 pt-[6svh] text-center md:pt-[5svh]")}>
+        <h1 className={cn(H1, "mx-auto max-w-[1100px]")}>
+          <Words text="Components that" delay={0.1} />
+          <br />
+          <Words text="can’t sit still" delay={0.1} from={2} />
+        </h1>
+        <Tag name="Mira" colour="#0a5fe8" delay={1.9} className="tag-start left-[14%] top-[36%] -rotate-6 md:left-[25%] md:top-[36.5%]" />
+        <Tag name="Kit" colour="#ff6b4a" delay={2.1} className="tag-start right-[10%] top-[37%] rotate-6 md:right-[24%] md:top-[37.5%]" />
+        <div className="absolute inset-x-4 bottom-[5svh] z-30 md:bottom-[4.5svh]">
+          <p className="steps-aside mx-auto max-w-[520px] text-[18px] leading-[1.4] text-muted md:text-[20px]">
+            <Words text="Pick one up, change anything about it while it runs, then take the code home." delay={1.2} step={0.05} />
+          </p>
+          <div className="mt-5 flex justify-center gap-2.5">
+            <Link href="/components" className="focus-in pill px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1.4s" }}>
+              Browse components
+            </Link>
+            <Link href="/explore" className="focus-in pill pill-line px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1.6s" }}>
+              Visit the gallery
+            </Link>
+          </div>
+        </div>
+        <Troupe
+          className="bottom-0 hidden md:block"
+          height={150}
+          cast={[
+            { who: "otis", at: 0.09, does: ["point", "look", "think"], stroll: [0.05, 0.2], from: 1000 },
+            { who: "june", at: 0.9, does: ["look", "stand", "point"], stroll: [0.8, 0.95], face: -1, from: 1000 },
+          ]}
+        />
+      </Scene>
+      <Scene className={cn(full, "px-4 pt-[7svh] md:px-8")}>
+        <div className="mx-auto max-w-[1376px]">
+          <h2 className={H1}>
+            <Words text="Pick one up," />
+            <br />
+            <span className="text-cobalt">
+              <Words text="turn its dials," from={2} />
+            </span>
+            <br />
+            <Words text="take it home" from={4} />
+          </h2>
+          <p className="mt-5 max-w-[34ch] text-[18px] leading-7 text-muted md:max-w-[30ch] md:text-[19px]">
+            <Words text="Every piece comes with its own controls, and hands over clean code set exactly the way you left it." delay={0.5} step={0.05} />
+          </p>
+          <Link href="/docs" className="focus-in pill pill-ink relative z-30 mt-6 px-5 text-[16px]" style={{ ["--d" as string]: "0.8s" }}>
+            How it works
+          </Link>
+        </div>
+        <Tag name="June" colour="#16171b" delay={0} className="tag-end left-[22%] top-[55%] -rotate-3 md:left-[45%] md:top-[44%]" />
+        <Tag name="Ravi" colour="#d7ff81" ink="#16171b" delay={0} className="tag-end left-[56%] top-[66%] rotate-3 md:left-[73%] md:top-[58%]" />
+      </Scene>
     </div>
   );
 }
 
-/* ================================= HERO ================================= */
+/* ================================ 3: THE BIG SCREEN ================================ */
 
-/** Letters that settle in, then hop when touched. */
-function Letters({ text, from = 0 }: { text: string; from?: number }) {
+const REEL = ["koi-pond", "party-neon", "wardrobe-rail", "horizon-glyphs", "liquid-showcase"];
+
+function Arrow({ back, ...rest }: { back?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden>
-        {text.split(" ").map((word, w, all) => {
-          const before = from + all.slice(0, w).join(" ").length;
-          return (
-            <span key={w} className="inline-block whitespace-nowrap">
-              {Array.from(word).map((ch, i) => (
-                <span key={i} className="hero-letter inline-block" style={{ ["--i" as string]: before + i, ["--r" as string]: (before + i) % 2 ? "9deg" : "-9deg" }}>
-                  {ch}
-                </span>
-              ))}
-              {w < all.length - 1 && "\u00a0"}
-            </span>
-          );
-        })}
-      </span>
-    </>
+    <button {...rest} className={cn("grid h-12 w-12 place-items-center rounded-full bg-white text-ink transition-[scale,background-color] duration-300 hover:bg-lime active:scale-90 disabled:opacity-35", rest.className)}>
+      <svg viewBox="0 0 20 20" className={cn("h-5 w-5", back && "rotate-180")} aria-hidden>
+        <path d="M4 10h11M10.500 5l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
   );
 }
 
-function Hero() {
+function BigScreen() {
+  const [at, setAt] = useState(0);
+  const def = byId(REEL[at]);
+  const go = (d: number) => setAt((i) => (i + d + REEL.length) % REEL.length);
   return (
-    <section data-flow="1.04 0.12" className="px-4 pb-[150px] pt-14 text-center md:px-8 md:pb-[190px] md:pt-20 lg:pb-[150px]">
-      <style>{`
-        @keyframes hero-rise { from { transform: translateY(.34em) rotate(var(--r, 0deg)) } }
-        .hero-letter { transition: transform .45s cubic-bezier(.3, 2, .5, 1); animation: hero-rise .75s cubic-bezier(.2, 1.5, .4, 1) calc(var(--i) * .016s) backwards }
-        .hero-letter:hover { transform: translateY(-.13em) rotate(var(--r)); color: var(--cobalt); transition-duration: .12s }
-        @media (prefers-reduced-motion: reduce) { .hero-letter { animation: none } }
-      `}</style>
-      <h1 data-pick="Heading" className="display mx-auto w-fit max-w-[1100px] text-[13vw] sm:text-[76px] lg:text-[112px]">
-        <Letters text="Components that" />
-        <br />
-        <Letters text="can’t sit still" from={15} />
-      </h1>
-      <p className="mx-auto mt-6 max-w-[560px] text-[19px] leading-7 text-muted md:text-[22px] md:leading-8">Pick one up, change anything about it while it runs, then take the code home.</p>
-      <div className="mt-8 flex flex-wrap justify-center gap-2.5">
-        <Link href="/components" className="pill px-6 py-3 text-[17px]">
-          Browse components
-        </Link>
-        <Link href="/explore" className="pill pill-line px-6 py-3 text-[17px]">
-          Visit the gallery
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-/* ================================ STACKS ================================ */
-
-const FANS = [
-  { title: "Words", body: "Headlines that split, shimmer and light up", href: "/components?category=text", ids: ["party-neon", "split-text", "gradient-text"], tone: "bg-[#ffd9e6]" },
-  { title: "Scenes", body: "Ponds, crowds, black holes and a corner shop", href: "/components?category=3d", ids: ["koi-pond", "corner-shop", "cheering-crowd"], tone: "bg-lime" },
-  { title: "Interface", body: "Cards, docks, tabs and switches with some give", href: "/components?category=cards", ids: ["toggle-switch", "glass-card", "dock"], tone: "bg-sky" },
-];
-
-/** Three pictures in a loose pile that fans out when pointed at. */
-function Fan({ fan, flow }: { fan: (typeof FANS)[number]; flow?: string }) {
-  return (
-    <Link href={fan.href} className="group block">
-      <div data-pick={fan.title} data-flow={flow} className={cn("relative h-[300px] overflow-hidden rounded-3xl md:h-[340px]", fan.tone)}>
-        {fan.ids.map((id, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={id}
-            src={`/posters/${id}.webp`}
-            alt=""
-            loading="lazy"
-            width={800}
-            height={547}
-            className={cn(
-              "absolute left-1/2 w-[62%] rounded-2xl border border-black/10 transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)]",
-              ["top-[4%] -translate-x-[68%] -rotate-3 group-hover:-translate-x-[74%] group-hover:-rotate-6", "top-[31%] -translate-x-[32%] rotate-3 group-hover:-translate-x-[26%] group-hover:rotate-6", "top-[59%] -translate-x-[62%] -rotate-1 group-hover:-translate-x-[66%] group-hover:-translate-y-3 group-hover:rotate-0"][i],
-            )}
-          />
-        ))}
-      </div>
-      <h3 className="mt-5 text-[22px] font-bold tracking-[-0.04em] transition-colors group-hover:text-accent">{fan.title}</h3>
-      <p className="mt-1 text-[17px] text-muted">{fan.body}</p>
-    </Link>
-  );
-}
-
-function Stacks() {
-  return (
-    <section className="settle px-4 md:px-8">
+    <Scene className="px-4 pt-32 md:px-8 md:pt-44">
       <div className="mx-auto max-w-[1280px]">
-        <Heading title="Start with something that moves" body="Three good places to begin. Open any piece and it runs right there on the page." />
-        <div className="relative mt-[150px] grid gap-x-5 gap-y-10 md:mt-[230px] md:grid-cols-3">
+        <h2 className="display text-[38px] sm:text-[48px] lg:text-[64px]">
+          <Words text="Nothing here is" />
+          <br />
+          <Words text="just a picture" from={3} />
+        </h2>
+        <div className="relative mt-[150px] md:mt-24">
           <Troupe
             className="top-0"
             cast={[
-              { who: "ida", at: 0.18, with: "board", does: "carry", cross: true },
-              { who: "theo", at: 0.62, with: "board", does: "carry", cross: true, from: 700 },
-              { who: "ravi", at: 0.9, with: "mug", does: "sip", face: -1, from: 700 },
+              { who: "theo", at: 0.72, does: ["point", "look", "stand"], stroll: [0.56, 0.95], face: -1 },
+              { who: "kit", at: 0.48, does: ["look", "wave"], stroll: [0.43, 0.53], pace: 1.5, from: 900 },
             ]}
           />
-          {FANS.map((f, i) => (
-            <Fan key={f.title} fan={f} flow={["0.5 0.5", undefined, undefined][i]} />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ================================ SHELVES ================================ */
-
-const newest = [...BUILTIN_COMPONENTS].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
-const picks = [...BUILTIN_COMPONENTS].sort((a, b) => Number(b.featured ?? false) - Number(a.featured ?? false) || b.popularity - a.popularity);
-const quiet = BUILTIN_COMPONENTS.filter((d) => ["buttons", "forms", "navigation", "text"].includes(d.category)).sort((a, b) => b.popularity - a.popularity);
-const SHELVES = [
-  { id: "picks", label: "Our picks", items: picks.slice(0, 6) },
-  { id: "new", label: "Just in", items: newest.slice(0, 6) },
-  { id: "small", label: "Small stuff", items: quiet.slice(0, 6) },
-];
-
-function Shelves() {
-  const [tab, setTab] = useState("picks");
-  const [touched, setTouched] = useState(false);
-  const shelf = SHELVES.find((s) => s.id === tab)!;
-  const pick = (id: string) => {
-    setTouched(true);
-    setTab(id);
-  };
-  const move = (d: number) => {
-    const next = SHELVES[(SHELVES.findIndex((s) => s.id === tab) + d + SHELVES.length) % SHELVES.length].id;
-    pick(next);
-    document.getElementById(`shelf-${next}`)?.focus();
-  };
-  return (
-    <section className="settle px-4 md:px-8" aria-label="On the shelves">
-      <div className="mx-auto max-w-[1280px]">
-        <div className="mb-[92px] flex justify-center md:mb-[104px]">
-          <div role="tablist" aria-label="Shelves" className="flex gap-1 rounded-full border border-line bg-white p-1">
-            {SHELVES.map((s) => (
-              <button
-                key={s.id}
-                id={`shelf-${s.id}`}
-                role="tab"
-                aria-selected={tab === s.id}
-                aria-controls="shelf-panel"
-                tabIndex={tab === s.id ? 0 : -1}
-                onClick={() => pick(s.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowRight") move(1);
-                  if (e.key === "ArrowLeft") move(-1);
-                }}
-                className={cn("relative h-11 rounded-full px-4 text-[16px] font-medium tracking-[-0.02em] transition-colors sm:px-5", tab === s.id ? "text-white" : "text-muted hover:text-fg")}
-              >
-                {tab === s.id && <motion.span layoutId="shelf-tab" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
-                <span className="relative">{s.label}</span>
-              </button>
-            ))}
+          <div data-pick={def.name} className="relative overflow-hidden rounded-3xl">
+            <LiveThumbnail key={def.id} def={def} eager className="aspect-[4/5] w-full sm:aspect-[16/10] lg:aspect-[16/8]" />
+            <div className="absolute inset-x-4 bottom-4 z-20 flex items-center justify-between md:inset-x-6 md:bottom-6">
+              <Link href={`/components/${def.id}`} className="pill bg-white px-5 text-[16px] !text-ink hover:!bg-lime">
+                Open {def.name}
+              </Link>
+              <div className="flex gap-2">
+                <Arrow back aria-label="Previous piece" onClick={() => go(-1)} />
+                <Arrow aria-label="Next piece" onClick={() => go(1)} />
+              </div>
+            </div>
           </div>
         </div>
-        <div className="relative">
-          <Troupe
-            className="top-0"
-            height={150}
-            cast={[
-              { who: "theo", at: 0.1, does: "read", with: "book" },
-              { who: "noor", at: 0.86, does: "sit", face: -1 },
-            ]}
-          />
-        <div id="shelf-panel" role="tabpanel" aria-labelledby={`shelf-${tab}`} key={tab} data-flow="0.84 0.5" className={cn(SHELF_ROW, "!grid-cols-none sm:!grid-cols-2 sm:!gap-y-10 lg:!grid-cols-3")}>
-          {shelf.items.map((d, i) => (
-            <div key={d.id} className={SHELF_ITEM}>
-              <ComponentCard def={d} index={i} enter={touched} />
+      </div>
+    </Scene>
+  );
+}
+
+/* =================================== 4: WORKS WITH =================================== */
+
+const WORKS = ["React", "Next.js", "HTML", "CSS", "Tailwind", "TypeScript", "JSON"];
+
+function WorksWith() {
+  return (
+    <Scene className="px-4 pt-24 md:px-8 md:pt-32">
+      <div className="mx-auto max-w-[1280px]">
+        <p className="text-[24px] font-bold tracking-[-0.04em] md:text-[28px]">
+          <Words text="Works with" /> <span className="text-subtle"><Words text="what you have" from={2} /></span>
+        </p>
+        <div className="marquee mt-8" aria-label={`Works with ${WORKS.join(", ")}`}>
+          {[0, 1, 2].map((k) => (
+            <div key={k} aria-hidden className="flex shrink-0 items-center">
+              {WORKS.map((w) => (
+                <span key={w} className="px-7 text-[26px] font-bold tracking-[-0.045em] text-[#9a9eaa] transition-colors duration-300 hover:text-ink md:px-10 md:text-[34px]">
+                  {w}
+                </span>
+              ))}
             </div>
           ))}
         </div>
-        </div>
-        <div className="mt-12 flex justify-center">
-          <Link href="/components" className="pill pill-line px-6 py-3 text-[17px]">
-            See the whole shop
-          </Link>
-        </div>
       </div>
-    </section>
+    </Scene>
   );
 }
 
-/* ================================ SPLITS ================================ */
+/* ======================= 5 and 6: THE SENTENCE, THE FOLDER ======================= */
 
-function Split({ title, body, cta, href, flip, flow, cast, children }: { cast: Part[]; title: string; body: string; cta: string; href: string; flip?: boolean; flow: string; children: React.ReactNode }) {
+const person = (key: string, name: string, colour: string, who: Parameters<typeof Portrait>[0]["who"], does: Parameters<typeof Portrait>[0]["does"], prop?: Parameters<typeof Portrait>[0]["with"]): Card => ({
+  key,
+  name,
+  face: (
+    <span className="block h-full w-full" style={{ background: colour }}>
+      <Portrait who={who} does={does} with={prop} className="h-full w-full" />
+    </span>
+  ),
+});
+const SCATTER: Card[] = [
+  {
+    key: "note",
+    name: "Note",
+    face: (
+      <span className="flex h-full w-full flex-col justify-between bg-white p-6 text-ink">
+        <span className="text-[30px] font-bold leading-[1.02] tracking-[-0.05em]">Try before you copy</span>
+        <span className="text-[17px] leading-6 text-muted">Open any piece and play with every setting while it runs.</span>
+      </span>
+    ),
+  },
+  shot("tilted-card"),
+  person("noor", "Noor", "#ffd9e6", "noor", "look"),
+  shot("party-neon"),
+  shot("wardrobe-rail"),
+  shot("glass-carousel"),
+  person("kit", "Kit", "#d7ff81", "kit", "cheer"),
+];
+
+/* Cards sprout from a gap in the sentence, one after another, each a little further up and back. */
+const upright = (s: { W: number; H: number; phone: boolean }) => (s.phone ? s.W * 0.4 : Math.min(s.W * 0.17, s.H * 0.31));
+const hand = (i: number, n: number, s: { W: number; H: number; phone: boolean }): Spot => ({ x: s.W / 2 + (i - 3) * s.W * 0.008, y: s.H * (s.phone ? 0.3 : 0.262) + Math.abs(i - 3) * 2, w: upright(s), r: -12 + i * 4.3 });
+const diagonal = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => (phone ? { x: W * (0.2 + i * 0.1), y: H * (0.16 + i * 0.115), w: W * 0.36, r: 0 } : { x: W * (0.115 + i * 0.128), y: H * (0.2 + i * 0.1), w: Math.min(W * 0.155, H * 0.32), r: 0 });
+const lifted = (i: number, n: number, s: Parameters<Beat["spot"]>[2]): Spot => ({ ...hand(i, n, s), y: hand(i, n, s).y - s.travel * 0.17 });
+const SORT: Beat[] = [
+  { at: 0, spot: hand },
+  // They ride up with the sentence, so they never cover it, and only then spread out.
+  { at: 0.17, steady: true, spot: (i, n, s) => lifted(i, n, s) },
+  { at: 0.44, spot: diagonal },
+  { at: 0.56, spot: diagonal },
+  // The note goes to the back of the folder; the other six take a place each.
+  { at: 0.98, spot: (i, n, s) => (i === 0 ? { ...(s.slot(0) ?? diagonal(0, n, s)), o: 0 } : (s.slot(i - 1) ?? diagonal(i, n, s))) },
+  { at: 1, spot: (i, n, s) => (i === 0 ? { ...(s.slot(0) ?? diagonal(0, n, s)), o: 0 } : (s.slot(i - 1) ?? diagonal(i, n, s))) },
+];
+const sprout: Entrance = (i, n, t, s, home) => {
+  const begin = 0.55 + i * 0.14;
+  if (t > 0.55 + n * 0.14 + 1.5) return null;
+  const u = out(clamp((t - begin) / 0.75)), v = inOut(clamp((t - 1.75) / 0.75)), w = upright(s);
+  const seed: Spot = { x: s.W / 2 + 6, y: s.H * 0.53, w: w * 0.1, r: 0 }, heap: Spot = { x: s.W / 2 + (3 - i) * w * 0.035, y: s.H * (s.phone ? 0.3 : 0.262) - (6 - i) * w * 0.045 + w * 0.12, w, r: 0 };
+  return { ...between(between(seed, heap, u), home, v), o: t > begin ? 1 : 0 };
+};
+
+function Sentence() {
   return (
-    <section className="settle px-4 md:px-8">
-      <div className={cn("mx-auto grid max-w-[1280px] items-center gap-[136px] lg:gap-16", flip ? "lg:grid-cols-[1.45fr_1fr]" : "lg:grid-cols-[1fr_1.45fr]")}>
-        <div className={cn(flip && "lg:order-2")}>
-          <h2 className="display text-[38px] sm:text-[48px] lg:text-[56px]">{title}</h2>
-          <p className="mt-4 max-w-[38ch] text-[18px] leading-7 text-muted md:text-[20px] md:leading-8">{body}</p>
-          <Link href={href} className="pill pill-line mt-6 px-5 py-2.5 text-[16px]">
-            {cta}
-          </Link>
+    <div className="relative">
+      <Deck cards={SCATTER} plan={SORT} entrance={sprout} ratio={0.8} />
+      <Scene className="relative min-h-[calc(100svh-64px)] px-4 text-center md:px-8">
+        <p className="display mx-auto max-w-[1060px] pt-[53svh] text-[8.6vw] leading-[1.06] sm:text-[44px] lg:text-[clamp(40px,min(4.1vw,7.2svh),66px)]">
+          <Words text="Whether you want one good button or a whole shop front," step={0.07} /> <span className="text-cobalt"><Words text="take it, change it" step={0.07} from={10} /></span>{" "}
+          <span className="text-[#a3a7b2]">
+            <Words text="and make it your own" step={0.07} from={14} />
+          </span>
+        </p>
+      </Scene>
+      <div className="h-[110svh]" />
+      <Scene className="relative flex min-h-[calc(100svh-64px)] items-center px-4 py-10 md:px-8">
+        <div className="mx-auto grid w-full max-w-[1280px] items-center gap-9 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+          <div className="order-last lg:order-none">
+            <h2 className="display text-[38px] sm:text-[48px] lg:text-[64px]">
+              <Words text="Keep the ones" />
+              <br />
+              <Words text="you fall for" from={3} />
+            </h2>
+            <p className="mt-4 max-w-[38ch] text-[18px] leading-7 text-muted md:text-[20px] md:leading-8">
+              <Words text="Press the heart to save a piece for later, or put it in your bag and download the lot in one go." delay={0.4} step={0.04} />
+            </p>
+            <Link href="/bag" className="focus-in pill pill-line mt-6 px-5 text-[16px]" style={{ ["--d" as string]: "0.9s" }}>
+              Open your bag
+            </Link>
+          </div>
+          {/* A folder with two tabs. The cards above land in its slots. */}
+          <div className="relative mt-24 lg:mt-16">
+            <Troupe className="top-0" height={132} cast={[{ who: "mira", at: 0.64, does: "type", with: "laptop" }]} />
+            <div className="rounded-[28px] border border-line bg-white">
+              <Link href="/bag#saved" className="flex h-[60px] items-center px-6 text-[20px] font-bold tracking-[-0.04em] transition-colors hover:text-accent">
+                Saved
+              </Link>
+              <div className="relative">
+                <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden className="absolute inset-x-0 top-0 h-[46px] w-full">
+                  <path d="M0 2Q0 0 1.500 0H63C66 0 66.500 1 68 3.500L70 6.500Q72 10 75 10H0Z" fill="#16171b" />
+                </svg>
+                <div className="pt-[45px]">
+                  <div className="grid grid-cols-3 rounded-b-[27px] bg-ink gap-2.5 p-2.5 pt-3 md:gap-4 md:p-4 md:pt-4">
+                    {Array.from({ length: 6 }, (_, i) => (
+                      <div key={i} data-slot="" className="aspect-[0.8] rounded-[18px] bg-white/10" />
+                    ))}
+                  </div>
+                </div>
+                <Link href="/bag" className="absolute left-0 top-0 flex h-[46px] items-center px-6 text-[20px] font-bold tracking-[-0.04em] text-white">
+                  In your bag
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
-        <div data-flow={flow} className="relative min-w-0">
-          <Troupe className="top-0" cast={cast} />
-          {children}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const DEMO = byId("glass-card");
-const DEMO_KEYS = ["blur", "tint", "radius", "title", "width"].filter((k) => k in DEMO.props);
-const DEMO_DIALS: ComponentDefinition = { ...DEMO, props: Object.fromEntries(DEMO_KEYS.map((k) => [k, { ...DEMO.props[k], group: "Glass Card" }])) };
-
-const CODE_TABS = [
-  ["react", "React"],
-  ["html", "HTML"],
-  ["tailwind", "Tailwind"],
-  ["json", "JSON"],
-] as const;
-
-function CodeDemo({ values }: { values: PropValues }) {
-  const [format, setFormat] = useState<(typeof CODE_TABS)[number][0]>("react");
-  const { result } = useExport(DEMO, values, format);
-  const file = result?.files[0];
-  return (
-    <div data-pick="Code" className="rounded-3xl bg-sky p-3 md:p-5">
-      <div className="mb-3 flex gap-1" role="group" aria-label="Code format">
-        {CODE_TABS.map(([id, label]) => (
-          <button key={id} aria-pressed={format === id} onClick={() => setFormat(id)} className={cn("h-11 rounded-full px-3.5 text-[15px] font-medium transition-colors sm:px-4", format === id ? "bg-ink text-white" : "text-ink hover:bg-white/50")}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="on-ink h-[420px] overflow-hidden rounded-2xl bg-ink">{file && <CodeBlock key={format} code={file.code} lang={file.language === "md" ? "text" : file.language} filename={file.filename} maxHeight={376} className="!rounded-2xl !border-0 !bg-ink" />}</div>
+      </Scene>
     </div>
   );
 }
 
-function Splits() {
-  const [values, setValues] = useState<PropValues>(() => getDefaults(DEMO));
+/* ================================ THE REST, LATER ================================ */
+
+/** Keeps its place on the page, and fetches what goes there when the reader is getting near. */
+function Later({ children, tall, className }: { children: ReactNode; /** About how tall it will be, as CSS, so the page does not jump. */ tall: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setNear(true), io.disconnect()), { rootMargin: "1800px 0px" });
+    io.observe(ref.current!);
+    return () => io.disconnect();
+  }, []);
   return (
-    <>
-      <Split title="Try it on first" body="Every component comes with its own dials. These are wired to the card beside them, so go ahead and make a mess." href={`/components/${DEMO.id}`} cta="Open all the controls" flow="0.08 0.5" cast={[{ who: "otis", at: 0.2, does: ["draw", "think"], with: "pencil", stroll: [0.08, 0.3] }, { who: "june", at: 0.5, does: "sit", face: -1, from: 480 }]}>
-        <div data-pick="Glass Card" className="grid overflow-hidden rounded-3xl border border-line bg-white md:grid-cols-[1fr_280px]">
-          <div className="relative min-h-[340px] md:min-h-[460px]" style={{ background: DEMO.preview.background }}>
-            <ComponentRenderer def={DEMO} values={values} />
-          </div>
-          <div className="max-h-[320px] overflow-y-auto md:max-h-[460px]">
-            <ControlsPanel def={DEMO_DIALS} values={values} onChange={(k: string, v: PropValue) => setValues((p) => ({ ...p, [k]: v }))} onReset={() => setValues(getDefaults(DEMO))} />
-          </div>
-        </div>
-      </Split>
-      <Split title="Leave with the real thing" body="Not a screenshot, and nothing that ties you to us. This is the code for the card you just changed." href="/docs#export" cta="How exporting works" flip flow="0.9 0.5" cast={[{ who: "ida", at: 0.84, does: "type", with: "laptop", face: -1 }, { who: "theo", at: 0.3, does: ["wave", "stand", "point"], stroll: [0.1, 0.5], from: 480 }]}>
-        <CodeDemo values={values} />
-      </Split>
-      <Split title="Or just have a wander" body="The gallery hangs our favourites on one long wall. Point at a frame and it comes to life." href="/explore" cta="Visit the gallery" flow="0.3 0.5" cast={[{ who: "noor", at: 0.3, does: ["look", "point", "think"], stroll: [0.1, 0.55] }, { who: "ravi", at: 0.78, does: ["look", "stand"], stroll: [0.62, 0.94], face: -1, from: 480 }]}>
-        <div data-pick="Wardrobe Rail">
-          <LiveThumbnail def={byId("wardrobe-rail")} className="aspect-[16/11] w-full rounded-3xl border border-line" />
-        </div>
-      </Split>
-    </>
+    <div ref={ref} className={className} style={near ? undefined : { minHeight: tall }}>
+      {near && children}
+    </div>
   );
 }
-
-/* =============================== QUESTIONS =============================== */
-
-const QUESTIONS: [string, string][] = [
-  ["Do I need an account?", "No. There is nothing to sign up for. Your bag and every setting you change stay in this browser."],
-  ["What can I take a component home as?", "JSON and a ZIP for all of them, and React for everything we make. Many also come as plain HTML, and some as Tailwind. Each page lists what it offers."],
-  ["Do the settings I choose end up in the code?", "Yes. The export always carries the values you can see on screen, so what you copy matches what you made."],
-  ["Will it work on a phone?", "Yes. Previews run on phones and tablets, and anything you can point at with a mouse also answers to a tap."],
-  ["What happens if someone prefers less motion?", "Many of our moving scenes check for that setting and hold still. So does this site."],
-];
-
-function Questions() {
-  return (
-    <section className="settle px-4 md:px-8">
-      <div className="mx-auto max-w-[760px]">
-        <Heading title="Questions" />
-        <div data-pick="Questions" data-flow="0.5 0.2" className="mt-10 rounded-3xl border border-line bg-white px-5 md:px-7">
-          {QUESTIONS.map(([q, a]) => (
-            <details key={q} className="group border-b border-line last:border-0">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[19px] font-medium tracking-[-0.03em] transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
-                {q}
-                <svg viewBox="0 0 20 20" className="h-5 w-5 shrink-0 transition-transform duration-300 group-open:rotate-45" aria-hidden>
-                  <path d="M10 3v14M3 10h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </summary>
-              <p className="-mt-1 max-w-[58ch] pb-6 text-[17px] leading-7 text-muted">{a}</p>
-            </details>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ================================ CLOSING ================================ */
-
-/** Where the ribbon ends up: it pours into one big block of the same colour. */
-function Closing() {
-  return (
-    <section className="px-3 md:px-5">
-      <div data-flow="0.5 0.35" className="closing relative rounded-[36px] bg-lime px-5 py-24 text-center text-ink md:rounded-[48px] md:py-36">
-        <Troupe
-          className="top-0"
-          height={176}
-          cheerWith=".closing"
-          cast={[
-            { who: "june", at: 0.1, does: "call", with: "megaphone" },
-            { who: "theo", at: 0.27, does: ["stand", "wave", "think"], stroll: [0.2, 0.4], from: 700 },
-            { who: "mira", at: 0.45, does: ["wave", "stand"], stroll: [0.38, 0.6], from: 900 },
-            { who: "kit", at: 0.6, does: ["cheer", "look", "wave"], stroll: [0.5, 0.75], pace: 1.5 },
-            { who: "otis", at: 0.76, does: ["stand", "point"], stroll: [0.66, 0.86], face: -1, from: 900 },
-            { who: "ravi", at: 0.9, does: "sip", with: "mug", face: -1 },
-          ]}
-        />
-        <h2 className="display mx-auto max-w-[1000px] text-[14vw] sm:text-[80px] lg:text-[120px]">
-          <Letters text="Go on, touch everything" />
-        </h2>
-        <div className="mt-9 flex flex-wrap justify-center gap-2.5">
-          <Link href="/components" className="pill pill-ink px-6 py-3 text-[17px]">
-            Browse components
-          </Link>
-          <Link href="/docs" className="pill pill-line !border-transparent px-6 py-3 text-[17px]">
-            Read the docs
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
+const Crowd = dynamic(() => import("./Downstairs").then((m) => m.Crowd), { ssr: false, loading: () => <div className="h-[calc(100svh+120px)]" /> });
+const Features = dynamic(() => import("./Downstairs").then((m) => m.Features), { ssr: false, loading: () => <div className="h-[1500px]" /> });
+const JustIn = dynamic(() => import("./Downstairs").then((m) => m.JustIn), { ssr: false, loading: () => <div className="h-[760px]" /> });
+const ZoomOut = dynamic(() => import("./Basement").then((m) => m.ZoomOut), { ssr: false, loading: () => <div className="h-[calc(230svh+160px)]" /> });
+const Tumble = dynamic(() => import("./Basement").then((m) => m.Tumble), { ssr: false, loading: () => <div className="h-[820px]" /> });
+const Doors = dynamic(() => import("./Basement").then((m) => m.Doors), { ssr: false, loading: () => <div className="h-[620px]" /> });
 
 export function HomePage() {
-  const more = useMemo(() => CATEGORIES.filter((c) => BUILTIN_COMPONENTS.some((d) => d.category === c.id)), []);
-  const pipe = useRef<HTMLDivElement>(null);
   return (
-    <div className="relative isolate overflow-x-clip">
-      <Ribbon />
-      <Hero />
-      <div ref={pipe} className="px-4 md:px-8">
-        <div data-flow="0.5 0.45" className="relative mx-auto max-w-[1280px]">
-          <Troupe
-            className="top-0"
-            height={168}
-            cast={[
-              { who: "mira", at: 0.1, does: "type", with: "laptop" },
-              { who: "otis", at: 0.24, does: ["think", "look", "stand"], stroll: [0.2, 0.3], from: 1000 },
-              { who: "june", at: 0.9, does: ["look", "stand", "point"], stroll: [0.71, 0.97] },
-              { who: "theo", at: 0.72, does: ["stand", "wave", "look"], stroll: [0.7, 0.86], face: -1, from: 1000 },
-            ]}
-          />
-          <Pipeline />
-        </div>
-      </div>
-      <div className="space-y-32 pt-28 md:space-y-60 md:pt-44">
-        <div>
-          <Stacks />
-          <nav aria-label="Categories" className="mx-auto mt-14 flex max-w-4xl flex-wrap justify-center gap-x-7 gap-y-2 px-4">
-            {more.map((c) => (
-              <Link key={c.id} href={`/components?category=${c.id}`} className="py-1.5 text-[17px] font-medium tracking-[-0.02em] text-muted transition-colors hover:text-accent">
-                {c.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-        <Shelves />
-        <Splits />
-        <Questions />
-        <Closing />
-      </div>
+    <div className="relative overflow-x-clip">
+      <Opening />
+      <BigScreen />
+      <WorksWith />
+      <div className="h-24 md:h-36" />
+      <Sentence />
+      <Later tall="calc(100svh + 120px)"><Crowd /></Later>
+      <Later tall="1500px"><Features /></Later>
+      <Later tall="760px"><JustIn /></Later>
+      <Later tall="calc(230svh + 160px)"><ZoomOut /></Later>
+      <Later tall="820px"><Tumble /></Later>
+      <Later tall="620px"><Doors /></Later>
     </div>
   );
 }

@@ -26,10 +26,13 @@ npm run lint && npm run typecheck
 | Export engine | `src/lib/export/` | JSON, React, HTML/CSS, Tailwind, ZIP. `availableFormats()` only lists exporters that actually work. |
 | Import & conversion | `src/lib/import/`, `src/components/create/ImportWizard.tsx` | 7-step wizard; React prop inference, CSS-variable mapping, Figma Make asset detection, security checks. |
 | Sandbox | `src/lib/sandbox/srcdoc.ts`, `src/components/library/SandboxFrame.tsx` | Imported code runs only in `sandbox="allow-scripts"` iframes (opaque origin) with a strict CSP. |
-| Local persistence | `src/lib/store.ts` | Bag, recent, user components and per-component configs in localStorage. |
+| Local persistence | `src/lib/store.ts` | Bag (to download), saved (hearted), recent, user components and per-component configs in localStorage. |
 | The people | `src/components/people` | Eight original characters drawn as vector line art. `rig.ts` holds the poses, `cast.ts` who they are, `Person.ts` draws one, and `<Troupe>` puts them on any edge. |
 | Design-tool hover | `src/components/ui/Inspector.tsx` | Add `data-pick="Name"` to anything to give it the gliding selection frame and real size. |
-| Home ribbon | `src/components/home/Ribbon.tsx` | One flat ribbon drawn by the scroll. It visits every element marked `data-flow="x y"`, in order. |
+| Home deck | `src/components/home/Deck.tsx` | The cards that travel down the home page. A list of beats says where every card sits at each point of the scroll. |
+| Home sections | `src/components/home/` | `HomePage.tsx` loads first; `Downstairs.tsx` and `Basement.tsx` are fetched as the reader gets near them. |
+| Search | `src/components/shell/CommandPalette.tsx` | Grows out of the button marked `data-search-trigger` and shrinks back into it. |
+| Footer sign | `src/components/shell/Sign.tsx`, `SignLife.tsx`, `radio.ts` | The name at the bottom of each page. GSAP and the music, which the browser generates, load only when it is nearly in view. |
 
 ## Brand
 

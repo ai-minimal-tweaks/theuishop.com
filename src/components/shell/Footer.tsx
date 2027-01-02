@@ -1,22 +1,28 @@
 import Link from "next/link";
-import { CATEGORIES } from "@/lib/model";
 import { Troupe } from "../people/Troupe";
+import { Sign } from "./Sign";
 
 const GROUPS: { title: string; links: [string, string][] }[] = [
-  { title: "Browse", links: CATEGORIES.map((c) => [`/components?category=${c.id}`, c.label]) },
+  {
+    title: "Browse",
+    links: [
+      ["/components?category=text", "Text and typography"],
+      ["/components?category=3d", "3D and advanced"],
+      ["/components?category=navigation", "Navigation"],
+      ["/components", "Browse more"],
+    ],
+  },
   {
     title: "Shop",
     links: [
       ["/components", "All components"],
-      ["/explore", "Gallery"],
-      ["/create", "Create"],
-      ["/saved", "Your bag"],
+      ["/bag", "Your bag"],
     ],
   },
   {
     title: "Help",
     links: [
-      ["/docs", "Documentation"],
+      ["/docs#getting-started", "Documentation"],
       ["/docs#react", "Use in React"],
       ["/docs#export", "Export formats"],
       ["/docs#schema", "Component schema"],
@@ -26,42 +32,34 @@ const GROUPS: { title: string; links: [string, string][] }[] = [
 
 export function Footer() {
   return (
-    <footer className="bg-paper">
-      <div className="mx-auto w-full max-w-[1440px] px-5 pb-8 pt-[170px] md:px-8 md:pt-[200px]">
-        <div className="relative grid gap-12 border-t border-line pt-12 lg:grid-cols-[1.2fr_2fr]">
-          <Troupe
-            className="top-0"
-            height={124}
-            cast={[
-              { who: "noor", at: 0.3, does: ["stand", "look"], cross: true },
-              { who: "theo", at: 0.72, does: ["stand", "wave", "think"], stroll: [0.55, 0.95], face: -1 },
-            ]}
-          />
-          <div>
-            <p className="max-w-xs text-[24px] font-bold leading-[1.1] tracking-[-0.045em]">Take it for a spin. Then take it home.</p>
-            <p className="mt-3 max-w-xs text-[16px] leading-6 text-muted">Animated components you can try, tune and carry off as real code.</p>
-          </div>
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-            {GROUPS.map((col) => (
-              <div key={col.title} className={col.title === "Browse" ? "col-span-2 sm:col-span-1" : ""}>
-                <p className="mb-2 text-[16px] font-bold">{col.title}</p>
-                <ul className={col.title === "Browse" ? "grid grid-cols-2 gap-x-6 sm:grid-cols-1" : ""}>
-                  {col.links.map(([href, label]) => (
-                    <li key={href}>
-                      <Link href={href} className="block py-[6px] text-[16px] text-muted transition-colors hover:text-accent">
-                        {label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+    <footer className="bg-paper pt-[170px] md:pt-[200px]">
+      <div className="relative mx-auto w-full max-w-[1440px]">
+        <Troupe
+          className="top-0"
+          height={124}
+          cast={[
+            { who: "noor", at: 0.3, does: ["stand", "look"], cross: true },
+            { who: "theo", at: 0.72, does: ["stand", "wave", "think"], stroll: [0.55, 0.95], face: -1 },
+          ]}
+        />
+        <div className="mx-5 grid grid-cols-2 gap-x-6 gap-y-9 border-t border-line py-10 md:mx-8 md:grid-cols-3">
+          {GROUPS.map((col, i) => (
+            <nav key={col.title} aria-label={col.title} className={i === 0 ? "col-span-2 md:col-span-1" : undefined}>
+              <p className="mb-1.5 text-[17px] font-bold tracking-[-0.03em]">{col.title}</p>
+              <ul className={i === 0 ? "grid grid-cols-2 gap-x-6 md:grid-cols-1" : undefined}>
+                {col.links.map(([href, label]) => (
+                  <li key={label}>
+                    <Link href={href} className="block w-fit py-[7px] text-[16px] text-muted transition-colors hover:text-accent">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
-        <Link href="/" aria-label="The UI Shop home" className="group mt-14 block overflow-hidden md:mt-20">
-          <span data-pick="The UI Shop" className="wordmark display block whitespace-nowrap text-center text-[16.8vw] leading-[1.06] text-fg min-[1440px]:text-[250px]">The UI Shop</span>
-        </Link>
       </div>
+      <Sign />
     </footer>
   );
 }

@@ -63,8 +63,8 @@ function ProfileMenu() {
             <div className="pt-1.5">
               {[
                 ["/profile", "Profile"],
-                ["/saved#recent", "Recently viewed"],
-                ["/profile#settings", "Settings"],
+                ["/bag#saved", "Saved"],
+                ["/bag#recent", "Recently viewed"],
               ].map(([href, label]) => (
                 <Link key={href} href={href} onClick={() => setOpen(false)} className={item}>
                   {label}
@@ -90,9 +90,9 @@ function ProfileMenu() {
 
 /** Bag link. The bag hops each time something lands in it. */
 function Bag() {
-  const count = useStore((s) => s.saved.length);
+  const count = useStore((s) => s.bag.length);
   return (
-    <Link href="/saved" aria-label={`Your bag, ${count} item${count === 1 ? "" : "s"}`} className="relative grid h-11 w-11 place-items-center rounded-full text-fg transition-colors hover:bg-mist">
+    <Link href="/bag" aria-label={`Your bag, ${count} item${count === 1 ? "" : "s"}`} className="relative grid h-11 w-11 place-items-center rounded-full text-fg transition-colors hover:bg-mist">
       <motion.span key={count} initial={count ? { y: -7, rotate: -12 } : false} animate={{ y: 0, rotate: 0 }} transition={{ type: "spring", stiffness: 500, damping: 11 }}>
         <ShoppingBag size={21} strokeWidth={1.9} />
       </motion.span>
@@ -193,7 +193,7 @@ function MobileMenu({ onClose, isActive }: { onClose: () => void; isActive: (hre
         ))}
       </div>
       <div className="mt-4 flex flex-col px-4 pb-10">
-        {[{ href: "/components", label: "All components" }, ...NAV, { href: "/saved", label: "Your bag" }, { href: "/profile", label: "Profile" }].map((n) => (
+        {[{ href: "/components", label: "All components" }, ...NAV, { href: "/bag", label: "Your bag" }, { href: "/profile", label: "Profile" }].map((n) => (
           <Link key={n.href} href={n.href} onClick={onClose} aria-current={isActive(n.href) ? "page" : undefined} className={cn("border-b border-line py-3.5 text-2xl font-bold tracking-[-0.04em]", isActive(n.href) && "text-accent")}>
             {n.label}
           </Link>
@@ -272,16 +272,15 @@ export function TopNav() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-0.5">
-          <button onClick={openCommandPalette} aria-label="Search" title="Search ( / )" className="grid h-11 w-11 place-items-center rounded-full hover:bg-mist">
-            <Search size={20} />
+          {/* The search grows out of this button: see CommandPalette. */}
+          <button data-search-trigger onClick={openCommandPalette} aria-label="Search" className="mr-1 flex h-11 w-11 items-center justify-center gap-2.5 rounded-full text-[15px] font-medium text-muted transition-colors hover:text-fg lg:h-10 lg:w-[210px] lg:justify-start lg:bg-mist lg:pl-4">
+            <Search size={19} className="shrink-0 text-fg" />
+            <span className="hidden lg:inline">Search the shop</span>
           </button>
           <div className="hidden sm:block">
             <ProfileMenu />
           </div>
           <Bag />
-          <Link href="/components" className="pill ml-2.5 hidden !min-h-10 px-4.5 text-[15px] lg:inline-flex">
-            Browse all
-          </Link>
           <button aria-label="Open menu" aria-expanded={mobile} onClick={() => setMobile(true)} className="grid h-11 w-11 place-items-center rounded-full hover:bg-mist lg:hidden">
             <Menu size={22} />
           </button>

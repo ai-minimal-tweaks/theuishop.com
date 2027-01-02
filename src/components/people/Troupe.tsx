@@ -226,7 +226,7 @@ export function Troupe({ cast, height = 150, className, cheerWith }: { cast: Par
 
   useEffect(() => {
     const svg = ref.current!, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let actors: Actor[] = [], stop: (() => void) | undefined, seen = false, drag: { a: Actor; id: number } | null = null;
+    let actors: Actor[] = [], stop: (() => void) | undefined, seen = false, drag: { a: Actor; id: number } | null = null, chosen: Actor | undefined;
     const here = (e: PointerEvent) => {
       const r = svg.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.bottom };
@@ -251,11 +251,19 @@ export function Troupe({ cast, height = 150, className, cheerWith }: { cast: Par
     };
     const find = (e: Event) => actors.find((a) => a.g.contains(e.target as Node));
     const over = (e: PointerEvent) => {
-      const hit = e.pointerType === "mouse" ? find(e) : undefined;
-      actors.forEach((a) => {
-        a.over = a === hit;
-        a.g.classList.toggle("is-picked", a === hit || drag?.a === a);
-      });
+      // On the way out, what matters is where the pointer is going.
+      const at = e.type === "pointerout" ? (e.relatedTarget as Node | null) : (e.target as Node);
+      const hit = e.pointerType === "mouse" ? actors.find((a) => at && a.g.contains(at)) : undefined;
+      actors.forEach((a) => (a.over = a === hit));
+      frame();
+    };
+    /** Like a layer in a design tool: framed while pointed at, and kept framed once clicked. */
+    const frame = () => actors.forEach((a) => a.g.classList.toggle("is-picked", a.over || a === chosen || drag?.a === a));
+    const elsewhere = (e: PointerEvent) => {
+      const hit = find(e);
+      if (chosen === hit) return;
+      chosen = e.pointerType === "mouse" ? hit : undefined;
+      frame();
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
@@ -277,8 +285,8 @@ export function Troupe({ cast, height = 150, className, cheerWith }: { cast: Par
     const up = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
       drag.a.drop();
-      drag.a.g.classList.remove("is-picked");
       drag = null;
+      frame();
       document.body.style.cursor = "";
     };
     const party = cheerWith ? svg.closest(cheerWith) : null, joy = () => actors.forEach((a) => a.rejoice(1.6));
@@ -290,6 +298,7 @@ export function Troupe({ cast, height = 150, className, cheerWith }: { cast: Par
     svg.addEventListener("pointerout", over);
     svg.addEventListener("pointerdown", down);
     window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointerdown", elsewhere);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     party?.addEventListener("pointerenter", joy);
@@ -301,6 +310,7 @@ export function Troupe({ cast, height = 150, className, cheerWith }: { cast: Par
       svg.removeEventListener("pointerout", over);
       svg.removeEventListener("pointerdown", down);
       window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerdown", elsewhere);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       party?.removeEventListener("pointerenter", joy);

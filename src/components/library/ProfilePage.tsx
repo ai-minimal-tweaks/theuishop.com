@@ -8,11 +8,12 @@ import { downloadText } from "@/lib/export/download";
 import { ComponentDefinition } from "@/lib/schema";
 import { Avatar } from "../shell/TopNav";
 import { ComponentCard } from "./ComponentCard";
-import { Button, EmptyState, Field, Input } from "../ui";
+import { Button, Field, Input } from "../ui";
 
 export function ProfilePage() {
   const profile = useStore((s) => s.profile);
   const saved = useStore((s) => s.saved);
+  const bag = useStore((s) => s.bag);
   const userComponents = useStore((s) => s.userComponents);
   const hydrated = useHydrated();
   const all = useComponents();
@@ -26,10 +27,11 @@ export function ProfilePage() {
           <h1 className="display text-5xl md:text-7xl">{profile.name || "Guest"}</h1>
           <p className="mt-2 text-[15px] text-muted">@{profile.handle}, shopping from this browser</p>
         </div>
-        <div className="grid w-full grid-cols-2 gap-3 md:ml-auto md:w-auto">
+        <div className="grid w-full auto-cols-fr grid-flow-col gap-3 md:ml-auto md:w-auto">
           {[
-            { label: "In your bag", value: saved.length, href: "/saved" },
-            { label: "Made by you", value: userComponents.length, href: "#mine" },
+            { label: "In your bag", value: bag.length, href: "/bag" },
+            { label: "Saved", value: saved.length, href: "/bag#saved" },
+            ...(userComponents.length ? [{ label: "Made by you", value: userComponents.length, href: "#mine" }] : []),
           ].map((s) => (
             <Link key={s.label} href={s.href} className="rounded-[20px] bg-lime px-6 py-4 text-ink transition-colors hover:bg-sky">
               <p className="text-3xl font-bold">{s.value}</p>
@@ -39,22 +41,7 @@ export function ProfilePage() {
         </div>
       </section>
 
-      <section id="mine" className="scroll-mt-24">
-        <h2 className="mb-4 text-xl font-bold tracking-[-0.04em]">Your components</h2>
-        {userComponents.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {userComponents.map((d, i) => (
-              <ComponentCard key={d.id} def={all.find((x) => x.id === d.id) ?? d} index={i} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState title="You haven't created any components" description="Creating your own components is coming soon. Until then, browse the library and fill your bag with favourites." action={<Link href="/components"><Button variant="primary">Browse components</Button></Link>} />
-        )}
-      </section>
-
-      <section id="settings" className="scroll-mt-24 rounded-2xl border border-line bg-panel p-6">
-        <h2 className="mb-1 text-xl font-bold tracking-[-0.04em]">Settings</h2>
-        <p className="mb-6 text-sm text-muted">Everything is stored locally in this browser. Back it up or move it with a workspace export.</p>
+      <section aria-label="Your details" className="rounded-3xl border border-line bg-panel p-6">
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Display name">
             <Input value={profile.name} maxLength={40} onChange={(e) => actions.updateProfile({ name: e.target.value })} onBlur={(e) => !e.target.value.trim() && actions.updateProfile({ name: "Guest" })} />
@@ -66,10 +53,11 @@ export function ProfilePage() {
             <input type="range" className="shop-range mt-3 w-full" min={0} max={360} value={profile.hue} style={{ ["--fill" as string]: `${(profile.hue / 360) * 100}%` }} onChange={(e) => actions.updateProfile({ hue: Number(e.target.value) })} aria-label="Avatar colour" />
           </Field>
         </div>
-        <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-6">
+        <p className="mt-6 border-t border-line pt-6 text-[15px] text-muted">Everything stays in this browser. Export a copy to back it up or move it somewhere else.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
           <Button
             onClick={() => {
-              downloadText(JSON.stringify({ kind: "theuishop-workspace", version: 1, userComponents, saved }, null, 2), "theuishop-workspace.json", "application/json");
+              downloadText(JSON.stringify({ kind: "theuishop-workspace", version: 1, userComponents, saved, bag }, null, 2), "theuishop-workspace.json", "application/json");
               toast("Workspace exported", { tone: "success" });
             }}
           >
@@ -117,6 +105,17 @@ export function ProfilePage() {
           </Button>
         </div>
       </section>
+
+      {userComponents.length > 0 && (
+        <section id="mine" className="scroll-mt-24">
+          <h2 className="mb-4 text-xl font-bold tracking-[-0.04em]">Your components</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {userComponents.map((d, i) => (
+              <ComponentCard key={d.id} def={all.find((x) => x.id === d.id) ?? d} index={i} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

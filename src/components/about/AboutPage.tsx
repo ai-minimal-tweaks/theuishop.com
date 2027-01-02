@@ -37,7 +37,7 @@ function useThrough(fn: (p: number, el: HTMLElement) => void) {
 function Duo() {
   const half = "duo-half relative min-h-0 min-w-0 overflow-hidden";
   const words = "display absolute top-[5%] z-0 whitespace-nowrap text-[14.5vw] md:top-[6%] md:text-[6.6vw]";
-  const tag = "absolute top-[19%] z-20 max-w-[150px] text-[16px] leading-[1.35] md:bottom-8 md:top-auto md:max-w-[190px] md:text-[18px]";
+  const tag = "absolute top-[19%] z-20 max-w-[150px] text-[16px] leading-[1.35] md:bottom-8 md:top-auto md:max-w-[150px] md:text-[18px]";
   // The prints keep their size while the halves move, so nothing is redrawn at a new size on the way.
   const print = "absolute bottom-0 h-full w-full md:w-[62vw]";
   return (
@@ -45,13 +45,13 @@ function Duo() {
       <h1 className="sr-only">Two childhood friends made The UI Shop</h1>
       <div className={cn(half, "bg-lime text-ink")}>
         <p aria-hidden className={cn(words, "left-4 md:left-auto md:right-[0.11em]")}><Words text="Two childhood" delay={0.15} /></p>
-        <Halftone src="/people/anshul.webp" alt="Anshul, smiling in a denim cap and giving a thumbs up" ink="#16171b" dot={8} tones={[0.1, 0.8]} focus={[0.57, 0.24]} place={(W, H, r) => { const h = Math.min(H * 0.8, (W / r) * 0.98), w = h * r; return { x: W - w + 2, y: H - h, w, h }; }} className={cn(print, "right-0 z-10")} />
-        <p className={cn(tag, "left-4 md:left-8")}><b className="block text-[22px] tracking-[-0.04em] md:text-[28px]">Anshul</b>Co-founder and CEO, Minimal Tweaks</p>
+        <Halftone src="/people/aman.webp" alt="Aman, smiling in a denim cap and giving a thumbs up" ink="#16171b" dot={8} tones={[0.1, 0.8]} focus={[0.57, 0.24]} place={(W, H, r) => { const h = Math.min(H * 0.8, (W / r) * 0.98), w = h * r; return { x: W - w + 2, y: H - h, w, h }; }} className={cn(print, "right-0 z-10")} />
+        <p className={cn(tag, "left-4 md:left-8")}><b className="block text-[22px] tracking-[-0.04em] md:text-[28px]">Aman</b>Senior product manager, AI health tech</p>
       </div>
       <div className={cn(half, "bg-cobalt text-white")}>
         <p aria-hidden className={cn(words, "left-4 md:left-[0.11em]")}><Words text="friends" delay={0.15} from={2} /></p>
-        <Halftone src="/people/aman.webp" alt="Aman, laughing in a grey jacket and pointing sideways with two fingers" ink="#ffffff" light dot={8} tones={[0.1, 0.86]} focus={[0.27, 0.17]} place={(W, H, r) => { const h = Math.min(H * 1.06, (W / r) * 1.3), w = h * r; return { x: W < 768 ? W * 0.28 : W * 0.015, y: H * 0.17, w, h }; }} className={cn(print, "left-0 z-10")} />
-        <p className={cn(tag, "left-4 md:left-auto md:right-8 md:text-right")}><b className="block text-[22px] tracking-[-0.04em] md:text-[28px]">Aman</b>Senior product manager, AI health tech</p>
+        <Halftone src="/people/anshul.webp" alt="Anshul, laughing in a grey jacket and pointing sideways with two fingers" ink="#ffffff" light dot={8} tones={[0.1, 0.86]} focus={[0.27, 0.17]} place={(W, H, r) => { const h = Math.min(H * 1.06, (W / r) * 1.3), w = h * r; return { x: W < 768 ? W * 0.28 : W * 0.015, y: H * 0.17, w, h }; }} className={cn(print, "left-0 z-10")} />
+        <p className={cn(tag, "left-4 md:left-auto md:right-8 md:text-right")}><b className="block text-[22px] tracking-[-0.04em] md:text-[28px]">Anshul</b>Co-founder and CEO, Minimal Tweaks</p>
       </div>
     </Scene>
   );
@@ -203,11 +203,11 @@ export function AboutPage() {
     <div className="relative overflow-x-clip">
       <Duo />
       <Reason />
-      <Chapter name="Anshul" src="/people/anshul.webp" alt="A close portrait of Anshul" paper="#c1dbfe" ink="#0139af" face={[0.57, 0.24, 1.7]} size="md:text-[15.5vw]" tones={[0.06, 0.82]}>
+      <Chapter name="Anshul" src="/people/anshul.webp" alt="A close portrait of Anshul" paper="#ffc531" ink="#16171b" right face={[0.27, 0.17, 2.4]} size="md:text-[21vw]" tones={[0.04, 0.6]}>
         <p className={text}>Anshul is the co-founder and CEO of Minimal Tweaks, a global design and marketing agency based in Gurgaon.</p>
         <a href="https://www.minimaltweaks.com" target="_blank" rel="noopener" className="pill pill-ink mt-5 px-5 text-[16px]">Visit Minimal Tweaks</a>
       </Chapter>
-      <Chapter name="Aman" src="/people/aman.webp" alt="A close portrait of Aman" paper="#ffc531" ink="#16171b" right face={[0.27, 0.17, 2.4]} size="md:text-[25vw]" tones={[0.04, 0.6]}>
+      <Chapter name="Aman" src="/people/aman.webp" alt="A close portrait of Aman" paper="#c1dbfe" ink="#0139af" face={[0.57, 0.24, 1.7]} size="md:text-[17vw]" tones={[0.06, 0.82]}>
         <p className={text}>Aman is a senior product manager at an AI health-tech company based in Gurgaon, with more than eight years of building platform and AI products.</p>
       </Chapter>
       <TwoWays />

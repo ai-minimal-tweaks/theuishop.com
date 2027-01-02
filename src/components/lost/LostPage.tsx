@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as Press, type ReactNode } from "react";
+import { Troupe } from "../people/Troupe";
 import { cn } from "../ui";
 
 /** Each word repaints the whole page while it is pointed at. */
@@ -234,7 +235,7 @@ export function LostPage() {
   return (
     <section ref={root} className="lost flex min-h-[calc(100dvh-64px)] flex-1 flex-col overflow-hidden text-ink transition-colors duration-500" style={{ background: PAINT[paint] }}>
       <style>{CSS}</style>
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center gap-[clamp(28px,5.5vh,60px)] px-5 py-10 md:px-10">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center gap-[clamp(22px,3.8vh,52px)] px-5 pb-[165px] pt-10 md:px-10 md:pb-[168px]">
         <h1 className="lost-h display">
           <span className="sr-only">Anshul and Aman haven’t got round to making this page yet</span>
           <span aria-hidden>
@@ -277,6 +278,17 @@ export function LostPage() {
       </div>
 
       {/* Tape across the unfinished end of the page */}
+      <div className="relative">
+        <Troupe
+          className="top-0"
+          height={124}
+          cast={[
+            { who: "ida", at: 0.12, does: "carry", with: "board", label: "404", cross: true },
+            { who: "otis", at: 0.42, does: ["think", "look"], stroll: [0.34, 0.5], from: 700 },
+            { who: "mira", at: 0.66, does: "type", with: "laptop", from: 700 },
+            { who: "ravi", at: 0.88, does: ["think", "stand", "look"], stroll: [0.76, 0.95], face: -1 },
+          ]}
+        />
       <div aria-hidden className="lost-tape flex overflow-hidden bg-ink py-3.5 text-lime">
         {[0, 1].map((k) => (
           <p key={k} className="lost-run flex shrink-0 items-center text-[20px] font-bold tracking-[-0.04em] md:text-[26px]">
@@ -291,12 +303,13 @@ export function LostPage() {
           </p>
         ))}
       </div>
+      </div>
     </section>
   );
 }
 
 const CSS = `
-.lost-h { font-size: clamp(54px, min(9.5vw, 15.2vh), 170px); line-height: 1.02; letter-spacing: -.062em; text-wrap: wrap }
+.lost-h { font-size: clamp(54px, min(9.5vw, 13.2vh), 170px); line-height: 1.02; letter-spacing: -.062em; text-wrap: wrap }
 .lost-names:hover .lost-wave { animation: lost-wave .55s cubic-bezier(.3, 1.6, .5, 1) calc(var(--i) * .045s) }
 @keyframes lost-wave { 40% { transform: translateY(-.2em) scaleY(1.12) } }
 .lost-roll { animation: lost-roll 5.5s cubic-bezier(.6, 0, .3, 1) infinite }

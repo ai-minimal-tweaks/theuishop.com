@@ -7,6 +7,7 @@ import { downloadBlob } from "@/lib/export/download";
 import { getDefaults, sanitizeValues, type ComponentDefinition } from "@/lib/model";
 import { ComponentCard, formatLine, LiveThumbnail, SHELF_ITEM, SHELF_ROW } from "./ComponentCard";
 import { GridSkeleton } from "./Skeletons";
+import { Troupe } from "../people/Troupe";
 import { Button } from "../ui";
 
 function BagRow({ def, tuned }: { def: ComponentDefinition; tuned: boolean }) {
@@ -74,7 +75,7 @@ export function SavedPage() {
                 <BagRow key={d.id} def={d} tuned={Boolean(configs[d.id])} />
               ))}
             </ul>
-            <aside className="h-fit rounded-[28px] bg-lime p-7 text-ink lg:sticky lg:top-24">
+            <aside data-pick="Your order" className="h-fit rounded-[28px] bg-lime p-7 text-ink lg:sticky lg:top-24">
               <p className="display text-4xl">
                 {items.length} thing{items.length === 1 ? "" : "s"}, ready to go
               </p>
@@ -85,7 +86,14 @@ export function SavedPage() {
             </aside>
           </div>
         ) : (
-          <div className="mt-8 rounded-[28px] bg-sky p-7 text-ink md:p-12">
+          <div className="relative mt-[130px] rounded-[28px] bg-sky p-7 text-ink md:mt-10 md:p-12">
+            <Troupe
+              className="top-0"
+              cast={[
+                { who: "noor", at: 0.8, does: ["look", "think", "stand"], stroll: [0.6, 0.92], face: -1 },
+                { who: "kit", at: 0.5, does: ["stand", "wave"], stroll: [0.45, 0.7], from: 900 },
+              ]}
+            />
             <p className="display max-w-xl text-4xl md:text-6xl">It’s feeling a little light</p>
             <p className="mt-5 max-w-md text-[17px] leading-8">Press the plus on any component and it lands in here. When you are done, download the lot in one go.</p>
             <Link href="/components" className="pill mt-8 px-7 py-3.5 text-[17px]">

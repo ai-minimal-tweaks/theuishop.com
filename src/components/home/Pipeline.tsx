@@ -24,7 +24,7 @@ const TOUR: Look[] = [
 function Sample({ look, className }: { look: Look; className?: string }) {
   return (
     <span
-      className={cn("inline-block whitespace-nowrap font-bold tracking-[-0.03em] transition-all duration-500 ease-out", className)}
+      className={cn("inline-block whitespace-nowrap font-bold tracking-[-0.03em] transition-all duration-700 ease-[cubic-bezier(.16,1,.3,1)]", className)}
       style={{ background: look.color, color: ink(look.color), borderRadius: look.radius, fontSize: look.size, padding: `${look.size * 0.62}px ${look.size * 1.15}px`, lineHeight: 1 }}
     >
       Get started
@@ -35,7 +35,7 @@ function Sample({ look, className }: { look: Look; className?: string }) {
 function Panel({ tone, title, body, children }: { tone: string; title: string; body: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className={cn("relative h-[330px] overflow-hidden rounded-3xl md:h-[360px]", tone)}>{children}</div>
+      <div data-pick={title} className={cn("relative h-[330px] overflow-hidden rounded-3xl md:h-[360px]", tone)}>{children}</div>
       <h2 className="mt-5 text-[22px] font-bold tracking-[-0.04em]">{title}</h2>
       <p className="mt-1 max-w-[34ch] text-[17px] leading-6 text-muted">{body}</p>
     </div>

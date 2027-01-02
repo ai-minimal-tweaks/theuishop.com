@@ -8,6 +8,7 @@ import { Footer } from "@/components/shell/Footer";
 import { Logo } from "@/components/shell/Logo";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { Toaster } from "@/components/ui/Toaster";
+import { Inspector } from "@/components/ui/Inspector";
 
 /* Only fetched by devices with neither Helvetica Now Display nor Helvetica Neue. */
 const fallback = Inter_Tight({ variable: "--font-fallback", subsets: ["latin"], preload: false });
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Footer />
         <CommandPalette />
         <Toaster />
+        <Inspector />
       </body>
     </html>
   );

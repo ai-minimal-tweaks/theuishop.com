@@ -13,6 +13,7 @@ import { PropEditor } from "./PropEditor";
 import { ComponentRenderer } from "../library/ComponentRenderer";
 import { CodeBlock, CodeEditor } from "../ui/Code";
 import { Button, cn, Field, Input, Segmented, Select, Textarea } from "../ui";
+import { PageNumber } from "../ui/Pager";
 
 const SOURCES: { id: ImportSource; label: string; description: string; accepts: string }[] = [
   { id: "claude-code", label: "Claude Code", description: "A JSON definition, a React file or an HTML, CSS and JS bundle generated with Claude Code.", accepts: ".json .tsx .jsx .ts .js .html .css" },
@@ -185,7 +186,7 @@ export function ImportWizard() {
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
       <nav aria-label="Import steps" className="lg:sticky lg:top-24 lg:self-start">
         <p className="text-sm text-muted lg:hidden">
-          Step {step + 1} of {STEPS.length}: <span className="text-fg">{STEPS[step]}</span>
+          <PageNumber label="Step" page={step + 1} of={STEPS.length} />: <span className="text-fg">{STEPS[step]}</span>
         </p>
         <ol className="hidden space-y-1 lg:block">
           {STEPS.map((s, i) => (

@@ -1,3 +1,4 @@
+import { LIVE } from "./shortcut-live";
 import type { Book } from "./types";
 
 /** The colour each page is mostly made of, shown until its picture arrives. */
@@ -25,23 +26,22 @@ export const SHORTCUT: Book = {
   ratio: 0.73,
   drafts: { src: "/books/shortcut/drafts.webp", across: 18, w: 114, h: 156 },
   words: "/books/shortcut/text.json",
-  parts: [{ page: 0, zero: 3 }, { page: 52, zero: 55 }, { page: 106, zero: 109 }],
   sections: [
     { page: 0, title: "How does AI amplify craft?", part: true },
-    { page: 5, title: "What matters when anyone can build", jump: true },
+    { page: 5, title: "What matters when anyone can build", peek: [6, 7, 10] },
     { page: 19, title: "“Cooking” with constraints" },
-    { page: 33, title: "How to design agentic tools for work", jump: true },
+    { page: 33, title: "How to design agentic tools for work", peek: [34, 35, 38] },
     { page: 45, title: "By the numbers" },
-    { page: 52, title: "Who gets to be creative?", part: true, jump: true },
+    { page: 52, title: "Who gets to be creative?", part: true, peek: [54, 53, 58] },
     { page: 57, title: "You never stop cultivating taste" },
-    { page: 69, title: "Principles in motion", jump: true },
-    { page: 85, title: "Speaking the language of color", jump: true },
+    { page: 69, title: "Principles in motion", peek: [70, 71, 75] },
+    { page: 85, title: "Speaking the language of color", peek: [86, 87, 90] },
     { page: 101, title: "By the numbers" },
-    { page: 106, title: "Where does design really start?", part: true, jump: true },
+    { page: 106, title: "Where does design really start?", part: true, peek: [108, 107, 112] },
     { page: 111, title: "What the design-to-code loop unlocks" },
     { page: 131, title: "5 ideas shaping how product teams build" },
     { page: 145, title: "Future states" },
     { page: 169, title: "By the numbers" },
   ],
-  pages: PAPERS.map((c, i) => ({ paper: `#${c}`, image: i === 105 ? undefined : at(i), plain: true })),
+  pages: PAPERS.map((c, i) => ({ paper: `#${c}`, image: i === 105 ? undefined : at(i), plain: true, live: LIVE[i] })),
 };

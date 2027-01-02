@@ -6,38 +6,71 @@
 import * as THREE from "three";
 import type { Book } from "@/lib/books";
 import { onTick } from "../people/Troupe";
+import { makeDesk } from "./desk";
 import { HOLES, load, paintDraft, paintPage, SHEET } from "./paint";
 
-const H = 4, GAP = 0.15, SX = 26, SY = 6, FOV = 26, TILT = -0.13;
+const H = 4, GAP = 0.15, SX = 34, SY = 14, FOV = 26, TILT = -0.1;
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+/** Lifts with care, passes over, and is laid down gently. */
+const ease = (x: number) => { const s = x * x * (3 - 2 * x); return s * 0.55 + (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2) * 0.45; };
+
+/** Creases in paper, as a normal map: a few dozen folds of all lengths, each a shallow ridge, over a gentle swell. */
+function creases() {
+  const w = 288, h = 394, high = new Float32Array(w * h), out = new Uint8Array(w * h * 4);
+  let seed = 11;
+  const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 34; n++) {
+    const big = n < 9, a = dice() * Math.PI, cx = dice() * w, cy = dice() * h, nx = Math.cos(a), ny = Math.sin(a), reach = (big ? 190 : 62) * (0.5 + dice()), wide = (big ? 15 : 6) * (0.6 + dice()), lift = (big ? 3.4 : 1.25) * (dice() < 0.5 ? -1 : 1), sway = (dice() - 0.5) * 0.004;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const dx = x - cx, dy = y - cy, along = (-dx * ny + dy * nx) / reach;
+        if (along > 1 || along < -1) continue;
+        const d = Math.abs(dx * nx + dy * ny + sway * (along * reach) ** 2);
+        if (d < wide * 4) high[y * w + x] += lift * Math.exp(-d / wide) * (1 - along * along);
+      }
+  }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, gx = high[y * w + Math.min(w - 1, x + 1)] - high[y * w + Math.max(0, x - 1)], gy = high[Math.min(h - 1, y + 1) * w + x] - high[Math.max(0, y - 1) * w + x], l = Math.hypot(gx, gy, 2);
+      out.set([127.5 - (gx / l) * 127.5, 127.5 - (gy / l) * 127.5, 127.5 + (2 / l) * 127.5, 255], i * 4);
+    }
+  const t = new THREE.DataTexture(out, w, h);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
 
 export type Place = { page: number; spread: boolean; left: number | null; right: number | null };
 export type BookScene = { go: (page: number) => void; zoom: (yes: boolean) => void; next: () => void; prev: () => void; dispose: () => void };
 
-type Leaf = { geo: THREE.BufferGeometry; pos: Float32Array; t: number; drawn: number; from: number; to: number; at: number; wait: number; faces: [THREE.MeshLambertMaterial, THREE.MeshLambertMaterial]; sheets: THREE.Mesh[] };
+/** `bow` is the angle of each strip and `haste` how fast it is changing. */
+type Leaf = { bow: Float32Array; haste: Float32Array; still: boolean; grain: [number, number, number]; geo: THREE.BufferGeometry; pos: Float32Array; t: number; drawn: number; from: number; to: number; at: number; wait: number; faces: [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial]; sheets: THREE.Mesh[] };
 
-export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, still: boolean, room: () => number, onMove: (p: Place) => void, onTurn: () => void, onZoom: (yes: boolean) => void): BookScene {
+export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, still: boolean, room: () => { top: number; bottom: number }, onMove: (p: Place) => void, onTurn: () => void, onZoom: (yes: boolean) => void): BookScene {
   const total = book.pages.length, count = total / 2, W = H * (book.ratio ?? 0.75), THICK = Math.min(0.011, 0.34 / count);
   const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = THREE.PCFSoftShadowMap;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 1, 60), body = new THREE.Group();
-  scene.add(body, new THREE.AmbientLight(0xffffff, 2.3));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.05);
-  sun.position.set(-3.2, 5.2, 9);
+  gl.shadowMap.type = THREE.PCFShadowMap;
+  const small = Math.min(window.innerWidth, window.innerHeight) < 700, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 1, 60), body = new THREE.Group();
+  scene.add(body, new THREE.HemisphereLight(0xffffff, 0xd9c6b0, 0.72));
+  // Daylight from a window at the top left, low enough to rake across the paper.
+  const sun = new THREE.DirectionalLight(0xfff3e2, 2.05);
+  sun.position.set(-6.4, 6.2, 9.4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 24 });
-  sun.shadow.radius = 5;
+  sun.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: 1, far: 30 });
+  sun.shadow.radius = 4;
   sun.shadow.normalBias = 0.02;
   body.add(sun, sun.target);
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.2, color: 0x241a08 }));
-  table.position.z = -0.2;
-  table.receiveShadow = true;
-  body.add(table);
+  // A cooler glow from the laptop's side, which keeps the shadows from going dead.
+  const fill = new THREE.DirectionalLight(0xcfdfff, 0.26);
+  fill.position.set(7, -3, 6);
+  body.add(fill, fill.target);
 
   /* ---- printing ---- */
+  let dirty = true;
   const sharpest = gl.capabilities.getMaxAnisotropy();
   const sheet = (page: number, width: number) => {
     const c = document.createElement("canvas");
@@ -71,13 +104,14 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
         index.push(a, a + 1, b + 1, a, b + 1, b);
       }
     }
+  const relief = creases();
   const leaves: Leaf[] = Array.from({ length: count }, (_, i) => {
     const geo = new THREE.BufferGeometry(), pos = new Float32Array((SX + 1) * (SY + 1) * 3);
     geo.setIndex(index);
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const sheets: THREE.Mesh[] = [], faces = [0, 1].map((k) => {
-      const m = new THREE.MeshLambertMaterial({ map: blank(book.pages[i * 2 + k].paper), side: k ? THREE.BackSide : THREE.FrontSide, alphaTest: 0.5 });
+      const m = new THREE.MeshStandardMaterial({ normalMap: relief, normalScale: new THREE.Vector2(0.05, 0.05), roughness: 0.62, envMapIntensity: 0.7, map: blank(book.pages[i * 2 + k].paper), side: k ? THREE.BackSide : THREE.FrontSide, alphaTest: 0.5 });
       m.alphaToCoverage = true;
       const mesh = new THREE.Mesh(geo, m);
       sheets.push(mesh);
@@ -88,30 +122,71 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
       return m;
     }) as Leaf["faces"];
     faces[0].shadowSide = THREE.DoubleSide;
-    return { geo, pos, t: 0, drawn: -1, from: 0, to: 0, at: 1, wait: 0, faces, sheets };
+    return { bow: new Float32Array((SX + 1) * 3), haste: new Float32Array((SX + 1) * 3), still: true, grain: [(i * 0.618) % 1, (i * 0.414 + 0.2) % 1, (i * 0.732 + 0.5) % 1], geo, pos, t: 0, drawn: -1, from: 0, to: 0, at: 1, wait: 0, faces, sheets };
   });
 
-  const bend = (leaf: Leaf, i: number) => {
-    const t = leaf.t, up = Math.sin(Math.PI * t), turn = Math.PI * t, z = (count - 1 - i) * THICK * (1 - t) + i * THICK * t;
+  /*
+   * How a sheet moves. Three lines across it (bottom, middle, top) are each a
+   * chain of short strips. The hand leads from the lower corner; every strip
+   * follows the one before it a little late, more so towards the free edge, so
+   * the sheet arches, drags through the air and settles. Shallow waves and one
+   * soft crease run across it while it is off the pile, and relax as it lands.
+   */
+  const ROWS = 3, rest = (leaf: Leaf) => { leaf.bow.fill(Math.PI * leaf.t); leaf.haste.fill(0); leaf.still = true; };
+  const aim = (t: number, s: number, low: number) => {
+    // The lower corner is ahead on the way over, and the last to let go.
+    const u = clamp(t + Math.sin(Math.PI * t) * 0.13 * low), up = Math.sin(Math.PI * u), early = Math.cos(Math.PI * u);
+    const roll = up * (early * (1.15 * s + 0.5 * s * s * (0.6 + low)) - 0.34 * (1 - s)), corner = Math.exp(-(Math.pow(1 - s, 2) * 26 + Math.pow(1 - low, 2) * 2.2)) * 0.95 * up * Math.max(0, early);
+    return clamp(Math.PI * u + roll + corner, 0, Math.PI);
+  };
+  const flex = (leaf: Leaf, dt: number) => {
+    const n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n;
+    let moving = false;
+    for (let k = 0; k < n; k++)
+      for (let r = 0; r < ROWS; r++)
+        for (let x = 0; x <= SX; x++) {
+          const i = r * (SX + 1) + x, s = x / SX, stiff = 1500 - 1180 * Math.pow(s, 0.8), goal = aim(leaf.t, s, 1 - r);
+          // Pulled towards the shape the hand asks for, and held together by its neighbours.
+          const side = x ? leaf.bow[i - 1] : goal, next = x < SX ? leaf.bow[i + 1] : leaf.bow[i];
+          leaf.haste[i] += (stiff * (goal - leaf.bow[i]) + 900 * (side + next - 2 * leaf.bow[i]) - 2 * 0.62 * Math.sqrt(stiff) * leaf.haste[i]) * h;
+          leaf.bow[i] += leaf.haste[i] * h;
+          if (leaf.bow[i] < 0 || leaf.bow[i] > Math.PI) { leaf.bow[i] = clamp(leaf.bow[i], 0, Math.PI); leaf.haste[i] *= -0.18; }
+          if (Math.abs(goal - leaf.bow[i]) > 0.0015 || Math.abs(leaf.haste[i]) > 0.01) moving = true;
+        }
+    leaf.still = !moving;
+  };
+  const bend = (leaf: Leaf, i: number, fine: boolean) => {
+    const t = leaf.t, up = Math.sin(Math.PI * t), z = (count - 1 - i) * THICK * (1 - t) + i * THICK * t, lively = fine ? Math.pow(up, 0.7) : 0, [p1, p2, p3] = leaf.grain;
     for (let y = 0; y <= SY; y++) {
-      const v = y / SY, low = 0.5 - v;
-      let px = GAP * Math.cos(turn), pz = z + GAP * 0.5 * up;
+      const v = y / SY, k0 = 2 * (v - 0.5) * (v - 1), k1 = 4 * v * (1 - v), k2 = 2 * v * (v - 0.5), N = SX + 1, a0 = clamp(leaf.bow[0] * k0 + leaf.bow[N] * k1 + leaf.bow[N * 2] * k2, 0, Math.PI);
+      let px = GAP * Math.cos(a0), pz = z + GAP * 0.5 * Math.sin(a0);
       for (let x = 0; x <= SX; x++) {
-        const s = x / SX, a = clamp(turn + up * (1 - 2 * t) * (1.25 * s + low * 0.55 * s) + up * 0.22 * (s - 0.5), 0, Math.PI), o = (y * (SX + 1) + x) * 3;
-        leaf.pos[o] = px;
+        const s = x / SX, a = clamp(leaf.bow[x] * k0 + leaf.bow[N + x] * k1 + leaf.bow[N * 2 + x] * k2, 0, Math.PI), o = (y * (SX + 1) + x) * 3;
+        let d = 0;
+        if (lively > 0.01) {
+          // Held flat by the wire, free at the edge.
+          const hold = Math.min(1, s * 3.2), line = (s - (p3 * 0.16 + 0.36)) * 0.83 - (v - 0.06) * 0.56;
+          d = lively * hold * (0.03 * Math.sin(6.3 * (1.15 * s + 0.75 * v) + p1 * 6.3) + 0.021 * Math.sin(6.3 * (2.3 * s - 1.7 * v) + p2 * 6.3 + t * 3) + 0.009 * Math.sin(6.3 * (3.4 * s + 3.1 * v) + p3 * 6.3) * (0.4 + s) + 0.05 * Math.exp(-Math.abs(line) / 0.042) * (1.05 - v) * s - 0.028 * Math.exp(-Math.pow((line - 0.12) / 0.05, 2)) * (1 - v) + 0.026 * Math.exp(-Math.abs(s - 0.13 - v * 0.05) / 0.03) * up);
+        }
+        leaf.pos[o] = px - Math.sin(a) * d;
         leaf.pos[o + 1] = (v - 0.5) * H;
-        leaf.pos[o + 2] = pz;
+        leaf.pos[o + 2] = pz + Math.cos(a) * d;
         px += (Math.cos(a) * W) / SX;
         pz += (Math.sin(a) * W) / SX;
       }
     }
     leaf.geo.attributes.position.needsUpdate = true;
     leaf.geo.computeVertexNormals();
+    // The creases deepen while the sheet is handled, and all but vanish when it lies flat.
+    const depth = 0.05 + 0.62 * lively;
+    for (const m of leaf.faces) m.normalScale.set(depth, depth);
     leaf.drawn = t;
   };
 
+  const desk = makeDesk(body, scene, gl, () => (dirty = true));
+
   /* ---- the wire ---- */
-  const hole = GAP + (HOLES.inset / SHEET.w) * W, wire = new THREE.InstancedMesh(new THREE.TorusGeometry(hole, 0.027, 12, 44), new THREE.MeshPhongMaterial({ color: book.wire, shininess: 70, specular: 0x777777 }), HOLES.count);
+  const hole = GAP + (HOLES.inset / SHEET.w) * W, wire = new THREE.InstancedMesh(new THREE.TorusGeometry(hole, 0.027, 12, 44), new THREE.MeshPhysicalMaterial({ color: book.wire, roughness: 0.24, clearcoat: 0.9, clearcoatRoughness: 0.12, envMap: desk.room, envMapIntensity: 0.75 }), HOLES.count);
   const m4 = new THREE.Matrix4(), flat = new THREE.Matrix4().makeRotationZ(-0.1).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
   for (let i = 0; i < HOLES.count; i++) wire.setMatrixAt(i, m4.makeTranslation(0, H / 2 - ((i + 0.5) * H) / HOLES.count, count * THICK * 0.5).multiply(flat));
   wire.castShadow = wire.receiveShadow = true;
@@ -120,14 +195,15 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
 
   /* ---- where we are ---- */
   const turnedFor = (p: number) => Math.ceil(p / 2);
-  let page = clamp(start, 0, total - 1), spread = true, gone = false, dirty = true, width = 1, height = 1;
+  let page = clamp(start, 0, total - 1), spread = true, gone = false, width = 1, height = 1;
   const place = (): Place => {
     const k = turnedFor(page);
     return { page, spread, left: k ? k * 2 - 1 : null, right: k < count ? k * 2 : null };
   };
   leaves.forEach((l, i) => {
     l.t = l.from = l.to = i < turnedFor(page) ? 1 : 0;
-    bend(l, i);
+    rest(l);
+    bend(l, i, false);
   });
 
   /* ---- sharp pages near the reader, drafts of the rest ---- */
@@ -209,10 +285,10 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
   let close = 1;
   let age = 0;
   const frame = () => {
-    const k = turnedFor(page), middle = GAP + W / 2, half = Math.tan((FOV * Math.PI) / 360), bar = room(), free = (height - bar) / height, wide = spread ? (GAP + W) * 2 + 0.5 : W + GAP + 0.24;
-    want.far = Math.max((H * 1.07) / 2 / half / free, wide / 2 / half / camera.aspect) + 0.4;
+    const k = turnedFor(page), middle = GAP + W / 2, half = Math.tan((FOV * Math.PI) / 360), { top, bottom } = room(), free = (height - top - bottom) / height, wide = spread ? (GAP + W) * 2 + 1.1 : W + GAP + 0.3, shut = k === 0 || k === count;
+    want.far = Math.max((H * (spread ? 1.1 : 1.04)) / 2 / half / free, wide / 2 / half / camera.aspect) * (shut ? (spread ? 1.26 : 1.1) : 1) + 0.4;
     want.x = spread ? (k === 0 ? middle : k === count ? -middle : 0) : page % 2 ? -middle - 0.02 : middle + 0.02;
-    want.y = -((bar / 2 / height) * 2 * half * want.far);
+    want.y = (((top - bottom) / 2 / height) * 2 * half) * want.far;
     want.flat = close > 1 ? 1 : 0;
     if (close > 1) {
       // Closer, and free to move about, but never off the paper.
@@ -248,6 +324,7 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     spread = width / height > 1.02;
+    desk.arrange(spread);
     frame();
     const px = (W / (2 * Math.tan((FOV * Math.PI) / 360) * want.far)) * height * dpr, next = clamp(Math.ceil((px * 1.15) / 128) * 128, 640, width < 768 ? 1024 : 1536);
     if (next !== detail) {
@@ -262,7 +339,7 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
   };
 
   /* ---- turning ---- */
-  const LONG = still ? 0.01 : 0.95;
+  const LONG = still ? 0.01 : 1.15;
   const send = (i: number, to: 0 | 1, wait: number, slip = false) => Object.assign(leaves[i], { from: slip ? to : leaves[i].t, to, at: 0, wait: slip ? wait + LONG * 0.5 : wait });
   const go = (to: number) => {
     const p = clamp(Math.round(to), 0, total - 1), before = turnedFor(page), after = turnedFor(p);
@@ -398,8 +475,9 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
   const step = (dt: number) => {
     if (!canvas.clientWidth) return;
     age += dt;
-    let busy = age < 1.8 || dirty;
+    let busy = age < 2 || dirty;
     dirty = false;
+    const flying = leaves.reduce((n, l) => n + (l.at < 1 || !l.still ? 1 : 0), 0), fine = flying < 4;
     leaves.forEach((l, i) => {
       if (l.at < 1) {
         busy = true;
@@ -413,9 +491,20 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
         const rest = i === peel && !still && !hand.down ? (l.to ? 0.968 : 0.032) : l.to, d = rest - l.t;
         if (Math.abs(d) > 0.0004) { l.t += d * (1 - Math.exp(-9 * dt)); busy = true; } else l.t = rest;
       }
-      if (l.t !== l.drawn) bend(l, i);
+      if (l.t !== l.drawn || !l.still) {
+        busy = true;
+        // A few sheets at a time move like paper. A whole flurry of them only needs to bend.
+        if (fine && !still) flex(l, dt);
+        else {
+          for (let r = 0; r < ROWS; r++) for (let x = 0; x <= SX; x++) l.bow[r * (SX + 1) + x] = aim(l.t, x / SX, 1 - r);
+          l.haste.fill(0);
+          l.still = true;
+        }
+        if (l.still && (l.t === 0 || l.t === 1)) rest(l);
+        bend(l, i, fine && !still);
+      }
       // Sheets deep inside a stack cannot be seen.
-      const k = turnedFor(page), shown = l.t !== l.to || l.at < 1 || Math.abs(i - k + 0.5) < 3 || i === 0 || i === count - 1 || i % 7 === 0;
+      const k = turnedFor(page), shown = !l.still || l.t !== l.to || l.at < 1 || Math.abs(i - k + 0.5) < 3 || i === 0 || i === count - 1 || i % 7 === 0;
       if (l.sheets[0].visible !== shown) { l.sheets[0].visible = l.sheets[1].visible = shown; dirty = true; }
     });
     const f = 1 - Math.exp(-(still ? 60 : 4.6) * dt);
@@ -452,6 +541,8 @@ export function openBook(canvas: HTMLCanvasElement, book: Book, start: number, s
       sharp.forEach((t) => t.dispose());
       draft.forEach((t) => t.dispose());
       leaves.forEach((l) => { l.geo.dispose(); l.faces.forEach((m) => { m.map?.dispose(); m.dispose(); }); });
+      desk.dispose();
+      relief.dispose();
       wire.geometry.dispose();
       wire.dispose();
       gl.dispose();

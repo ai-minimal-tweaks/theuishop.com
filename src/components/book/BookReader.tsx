@@ -1,7 +1,7 @@
 "use client";
 /** The reader: the 3D book, and a small bar of controls that gets out of the way. */
 import { useEffect, useRef, useState } from "react";
-import { type Block, type Book } from "@/lib/books";
+import { type Block, type Book, folio } from "@/lib/books";
 import { cn } from "../ui";
 import { type Calm, makeCalm } from "./calm";
 import type { BookScene, Place } from "./scene";
@@ -27,7 +27,7 @@ function Tool({ icon, label, on, className, ...rest }: { icon: keyof typeof ICON
 }
 
 export function BookReader({ book }: { book: Book }) {
-  const root = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), scene = useRef<BookScene | null>(null), calm = useRef<Calm | null>(null), panel = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null);
+  const root = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), scene = useRef<BookScene | null>(null), calm = useRef<Calm | null>(null), panel = useRef<HTMLDivElement>(null), strip = useRef<HTMLElement>(null), opener = useRef<HTMLButtonElement>(null);
   const playing = useRef(false);
   const [place, setPlace] = useState<Place>({ page: 0, spread: true, left: null, right: 0 });
   const [full, setFull] = useState(false), [music, setMusic] = useState(false), [contents, setContents] = useState(false), [quiet, setQuiet] = useState(false), [flat, setFlat] = useState(false), [near, setNear] = useState(false), [words, setWords] = useState<string[]>([]);
@@ -41,7 +41,7 @@ export function BookReader({ book }: { book: Book }) {
     void Promise.all([import("./scene"), document.fonts.ready]).then(([{ openBook }]) => {
       if (gone) return;
       try {
-        scene.current = openBook(el, book, start, still, () => (window.innerWidth < 640 ? 112 : 104), (p) => {
+        scene.current = openBook(el, book, start, still, () => ({ top: window.innerWidth < 640 ? 62 : 84, bottom: window.innerWidth < 640 ? 132 : 92 }), (p) => {
           setPlace(p);
           try { localStorage.setItem(saved(book), String(p.page)); } catch {}
         }, () => playing.current && calm.current?.rustle(), setNear);
@@ -143,28 +143,55 @@ export function BookReader({ book }: { book: Book }) {
     return () => window.removeEventListener("pointerdown", outside);
   }, [contents]);
 
+  /* Keep the current section in sight where the strip has to scroll. */
+  useEffect(() => {
+    const on = strip.current?.querySelector<HTMLElement>("[aria-current]");
+    if (on) strip.current!.scrollTo({ left: on.offsetLeft - (strip.current!.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
+  }, [place.page]);
+
   const { left, right, page, spread } = place, seen = spread ? (right ?? left ?? 0) : page;
   const section = book.sections.filter((s) => s.page <= (spread ? (right ?? last) : page)).at(-1);
-  const where = spread ? (left === null ? "Cover" : right === null ? "Back cover" : `Pages ${left} and ${right}`) : page === 0 ? "Cover" : page === last ? "Back cover" : `Page ${page}`;
+const shown = (spread ? [left, right] : [page]).filter((p): p is number => p !== null), folios = shown.map((p) => folio(book, p)), part = folios[folios.length - 1].part;
+  const where = `${part ? `Part ${part}, ` : ""}${folios.every((f) => !/^(Cover|Back)$/.test(f.text)) ? `page${folios.length > 1 ? "s" : ""} ${folios.map((f) => f.text).join(" and ")}` : folios.map((f) => (f.text === "Cover" ? "cover" : f.text === "Back" ? "back cover" : `page ${f.text}`)).join(" and ")}`, jumps = book.sections.filter((x) => x.jump);
 
   return (
     <section ref={root} data-reader="" aria-label={book.title} className={cn("book relative h-[calc(100svh-64px)] min-h-[420px] overflow-hidden", full && "book-is-full")}>
       <h1 className="sr-only">{book.title}</h1>
       {flat ? <Flat book={book} words={words} /> : <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full touch-none" />}
+      <span aria-hidden className="book-light pointer-events-none absolute inset-0" />
       <p role="status" className="sr-only">{`${where}, ${section?.title}`}</p>
       {words.length > 0 && <div className="sr-only">{(spread ? [left, right] : [page]).map((p) => p !== null && words[p] && <p key={p}>{words[p]}</p>)}</div>}
+
+      {jumps.length > 0 && !flat && (
+        <nav ref={strip} aria-label="Jump to a section" className={cn("book-bar absolute inset-x-2 top-2.5 z-10 mx-auto flex w-fit max-w-[calc(100%-16px)] snap-x gap-0.5 overflow-x-auto rounded-[22px] p-1.5 text-ink transition-[opacity,translate] duration-500 [scrollbar-width:none] sm:top-4", quiet && "pointer-events-none -translate-y-6 opacity-0")}>
+          {jumps.map((x) => (
+            <button
+              key={x.page}
+              aria-current={x === section ? "true" : undefined}
+              onClick={() => scene.current?.go(x.page)}
+              className={cn("min-h-11 shrink-0 snap-center whitespace-nowrap rounded-2xl px-3.5 text-center text-[14px] font-medium leading-[1.2] tracking-[-0.02em] transition-colors hover:bg-ink/[.07] lg:max-w-[172px] lg:whitespace-normal lg:text-balance", x === section && "!bg-lime")}
+            >
+              {x.title}
+            </button>
+          ))}
+        </nav>
+      )}
 
       <div className={cn("book-bar absolute inset-x-2 bottom-3 z-10 mx-auto flex w-fit max-w-full items-center gap-0.5 rounded-full p-1.5 text-ink transition-[opacity,translate] duration-500 sm:bottom-5 sm:gap-1", quiet && "pointer-events-none translate-y-6 opacity-0", flat && "hidden")}>
         <button ref={opener} aria-expanded={contents} aria-controls="book-contents" onClick={() => setContents((v) => !v)} className={cn("h-11 shrink-0 rounded-full px-4 text-[15px] font-medium tracking-[-0.02em] transition-colors hover:bg-ink/[.07] sm:px-5", contents && "!bg-ink text-white")}>
           Contents
         </button>
         <Tool icon="back" label="Previous page" disabled={seen === 0} onClick={() => scene.current?.prev()} />
-        <input
-          type="range" min={0} max={last} value={seen} aria-label="Go to page" aria-valuetext={where}
-          onChange={(e) => scene.current?.go(Number(e.target.value))}
-          className="shop-range hidden w-[150px] sm:block lg:w-[220px]" style={{ ["--fill" as string]: `${(seen / last) * 100}%` }}
-        />
-        <span className={cn("absolute -top-8 left-1/2 w-[140px] -translate-x-1/2 text-center text-[14px] font-medium tabular-nums tracking-[-0.02em] sm:static sm:w-[138px] sm:shrink-0 sm:translate-x-0", near && "hidden sm:block")}>{where}</span>
+        <span className="relative hidden sm:block">
+          <input
+            type="range" min={0} max={last} value={seen} aria-label="Go to page" aria-valuetext={where}
+            onChange={(e) => scene.current?.go(Number(e.target.value))}
+            className="shop-range block w-[150px] lg:w-[240px]" style={{ ["--fill" as string]: `${(seen / last) * 100}%` }}
+          />
+          {/* Where each part of the book begins. */}
+          {book.sections.map((x) => x.part && x.page > 0 && <i key={x.page} aria-hidden className="pointer-events-none absolute -bottom-2 h-[5px] w-[2px] -translate-x-1/2 rounded-full bg-ink/40" style={{ left: `calc(10px + (100% - 20px) * ${x.page / last})` }} />)}
+        </span>
+        <Folio pages={shown} book={book} part={part} className={near ? "max-sm:hidden" : undefined} />
         <Tool icon="on" label="Next page" disabled={spread ? right === null : page === last} onClick={() => scene.current?.next()} />
         <Tool icon="near" label={near ? "Zoom out" : "Zoom in"} aria-pressed={near} on={near} onClick={() => scene.current?.zoom(!near)} />
         <Tool icon="music" label={music ? "Turn music off" : "Turn music on"} aria-pressed={music} on={music} onClick={() => tune(!music)} />
@@ -184,7 +211,7 @@ export function BookReader({ book }: { book: Book }) {
                 className={cn("flex w-full items-baseline justify-between gap-6 rounded-2xl px-4 py-2 text-left tracking-[-0.03em] transition-colors hover:bg-ink/[.07]", s.part === false || (s.part === undefined && book.sections.some((x) => x.part)) ? "text-[16px] font-medium" : "text-[19px] font-bold", s === section && "!bg-lime")}
               >
                 {s.title}
-                {s.page > 0 && <span className="text-[15px] font-medium tabular-nums opacity-60">{s.page}</span>}
+                {s.part ? book.parts && <span className="shrink-0 text-[14px] font-medium opacity-60">Part {folio(book, s.page).part}</span> : s.page > 0 && <span className="text-[15px] font-medium tabular-nums opacity-60">{folio(book, s.page).text}</span>}
               </button>
             </li>
           ))}
@@ -195,6 +222,25 @@ export function BookReader({ book }: { book: Book }) {
       {/* The same words as ordinary text, for screen readers and search engines. */}
       {!flat && <div className="sr-only"><Words book={book} /></div>}
     </section>
+  );
+}
+
+/** The page numbers as a tiny open book: two leaves in the colours of the real ones, with the numbers printed on them. */
+function Folio({ book, pages, part, className }: { book: Book; pages: number[]; part: number; className?: string }) {
+  return (
+    <span aria-hidden className={cn("folio absolute -top-[58px] left-1/2 flex -translate-x-1/2 items-center gap-2.5 sm:static sm:mx-1.5 sm:translate-x-0", className)}>
+      {part > 0 && <span className="hidden whitespace-nowrap text-[14px] font-medium tracking-[-0.02em] text-ink/60 lg:block">Part {part}</span>}
+      <span className="flex justify-center sm:w-[108px]">
+        {pages.map((p) => {
+          const paper = book.pages[p].paper, [r, g, b] = [1, 3, 5].map((i) => parseInt(paper.slice(i, i + 2), 16)), dark = r * 0.3 + g * 0.59 + b * 0.11 < 120, { text } = folio(book, p);
+          return (
+            <span key={p % 2} className={cn("leaf", p % 2 ? "leaf-left" : "leaf-right", text.length > 3 && "leaf-word")} style={{ background: paper, color: dark ? "#fff" : "#16171b" }}>
+              <span key={text} className="leaf-number">{text}</span>
+            </span>
+          );
+        })}
+      </span>
+    </span>
   );
 }
 

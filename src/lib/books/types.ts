@@ -30,6 +30,40 @@ export type Art =
   | { kind: "line"; points: [number, number][]; line: number; colour?: string }
   | { kind: "word"; text: string; x: number; y: number; size: number; turn?: number; colour?: string };
 
+/*
+ * How a picture moves. Places are fractions of the page from its top left corner.
+ * Sizes and distances are fractions of its width.
+ */
+/** A movement that runs through an area of the picture. */
+export type Current = {
+  /** sway: rooted at the foot of the area. hang: held at its top. fold: a mirrored pattern, left to right; mirror: on both axes. */
+  kind: "sway" | "hang" | "drift" | "water" | "rings" | "mirror" | "fold" | "twirl" | "boil" | "glint" | "blink";
+  by: number;
+  /** Left, top, right, bottom. The whole page unless given. */
+  area?: [number, number, number, number];
+  at?: [x: number, y: number];
+  scale?: number;
+  speed?: number;
+};
+/** A patch of the picture that moves as one thing. */
+export type Pin = {
+  at: [x: number, y: number];
+  /** Half its width and height. Movement fades out between here and `soft` times as far. */
+  r: [number, number];
+  soft?: number;
+  /** Degrees clockwise that the patch itself leans. */
+  tilt?: number;
+  turn?: number;
+  hinge?: [x: number, y: number];
+  move?: [x: number, y: number];
+  swell?: [x: number, y: number];
+  /** Seconds for one round, and how far into it to begin (0 to 1). */
+  every: number;
+  late?: number;
+  way?: "swing" | "hop" | "tick" | "flap";
+};
+export type Live = { currents?: Current[]; pins?: Pin[] };
+
 export type Page = {
   paper: string;
   ink?: string;
@@ -37,6 +71,8 @@ export type Page = {
   art?: Art[];
   /** A finished picture of the page, used instead of everything above. */
   image?: string;
+  /** Movement for a page that is only a picture. */
+  live?: Live;
   /** Do not print a page number. */
   plain?: boolean;
 };
@@ -46,9 +82,7 @@ export type Book = {
   title: string;
   description: string;
   /** Where each part begins. */
-  sections: { page: number; title: string; /** A new part of the book, rather than a chapter in one. */ part?: boolean; /** Offer it at the top of the reader. */ jump?: boolean }[];
-  /** Books that start counting again in each part. `zero` is where printed page 0 would be; what comes before page 2 gets roman numerals. */
-  parts?: { page: number; zero: number }[];
+  sections: { page: number; title: string; /** A new part of the book, rather than a chapter in one. */ part?: boolean; /** Give it a large preview in the contents, made of these pages: its picture, then two more. */ peek?: [number, number, number] }[];
   /** Who made it, if it was not us. */
   credit?: string;
   /** Width over height of a page. 0.75 unless given. */

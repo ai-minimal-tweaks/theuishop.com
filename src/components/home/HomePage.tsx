@@ -47,8 +47,8 @@ function Hero() {
               </span>
             </span>
           </h1>
-          <div ref={aside} className="absolute inset-0 z-[11]">
-            <p className="absolute inset-x-6 top-[45.5%] mx-auto max-w-[680px] -translate-y-1/2 text-balance text-[16px] font-medium leading-[1.4] text-cobalt md:top-[49.5%] md:text-[18px]">
+          <div ref={aside} className="pointer-events-none absolute inset-0 z-30 [&_a]:pointer-events-auto">
+            <p data-note="" className="hero-note absolute left-1/2 top-[45.5%] w-max max-w-[min(680px,calc(100%-64px))] -translate-x-1/2 -translate-y-1/2 text-balance text-[16px] font-medium leading-[1.4] text-cobalt md:top-[49.5%] md:text-[18px]">
               <Words text="The UI Shop is a library of animated components for React and HTML websites. Preview one, change its settings, then copy the code." delay={0.7} step={0.03} />
             </p>
             <div className="absolute inset-x-3 top-[67%] flex flex-wrap justify-center gap-2.5 md:top-[76%] md:gap-3">

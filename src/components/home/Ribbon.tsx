@@ -168,6 +168,14 @@ export function Ribbon({ stage, lines }: { /** The element whose scroll drives t
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, strip);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, (SLICES + 1) * 2);
     };
+    /* When pictures pass the note, it gets a sheet of frosted glass to stand on. */
+    const note = aside.querySelector<HTMLElement>("[data-note]");
+    let plate = false;
+    const shield = () => {
+      if (!note) return;
+      const x0 = note.offsetLeft - note.offsetWidth / 2 - 20, x1 = x0 + note.offsetWidth + 40, mid = note.offsetTop, tall = note.offsetHeight / 2 + 20, crossed = boxes.some(({ q }) => Math.min(q[0], q[2], q[4], q[6]) < x1 && Math.max(q[0], q[2], q[4], q[6]) > x0 && Math.min(q[1], q[3], q[5], q[7]) < mid + tall && Math.max(q[1], q[3], q[5], q[7]) > mid - tall);
+      if (crossed !== plate) note.toggleAttribute("data-plate", (plate = crossed));
+    };
     const paint = (head: number) => {
       const close = closeness(head), order = Array.from({ length: COUNT }, (_, i) => i), middle = (i: number) => head - i - 0.5;
       boxes = [];
@@ -183,6 +191,7 @@ export function Ribbon({ stage, lines }: { /** The element whose scroll drives t
       gl.clear(gl.COLOR_BUFFER_BIT);
       order.filter((i) => middle(i) >= turn2).forEach((i) => draw(i, head, close));
       order.filter((i) => middle(i) >= turn1 && middle(i) < turn2).reverse().forEach((i) => draw(i, head, close));
+      shield();
     };
 
     /* ---- the headline: pulled apart by the scroll, smeared by its own speed ---- */

@@ -641,7 +641,7 @@ body:has([data-reader]) > footer {
   display: none;
 }
 .book {
-  background: #ebeae6;
+  background: #3a271b;
 }
 .book-bar,
 .book-panel {
@@ -805,3 +805,56 @@ body:has([data-reader]) > footer {
   from { opacity: calc(0.66 - var(--i) * 0.08); transform: translateX(calc(var(--from, 1) * var(--i) * 11px)) }
   to { opacity: 0; transform: none }
 }
+
+/* The note in the hero stands on frosted glass while pictures go by. */
+.hero-note::before {
+  content: "";
+  position: absolute;
+  inset: -14px clamp(-24px, -2vw, -12px);
+  z-index: -1;
+  border-radius: 24px;
+  background: rgb(250 249 246 / 0.86);
+  box-shadow: inset 0 1.5px 1px #fff, inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 14px 34px -12px rgb(22 23 27 / 0.3);
+  backdrop-filter: blur(16px) saturate(1.5);
+  opacity: 0;
+  scale: 0.96;
+  transition: opacity 0.28s, scale 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.hero-note[data-plate]::before {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Light in the room: warm by the window, dimmer towards the far corners. */
+.book-light {
+  background:
+    radial-gradient(70% 90% at 12% -8%, rgb(255 236 205 / 0.2), transparent 70%),
+    radial-gradient(95% 95% at 46% 46%, transparent 52%, rgb(24 12 4 / 0.42));
+  mix-blend-mode: normal;
+}
+
+/* Page numbers, as a tiny open book. */
+.folio .leaf {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 40px;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px rgb(22 23 27 / 0.28), 0 0 0 0.5px rgb(22 23 27 / 0.14);
+  transition: background-color 0.5s, color 0.5s;
+}
+.folio .leaf-left { border-radius: 5px 1px 1px 5px; transform-origin: 100% 50%; transform: perspective(220px) rotateY(9deg) }
+.folio .leaf-right { border-radius: 1px 5px 5px 1px; transform-origin: 0 50%; transform: perspective(220px) rotateY(-9deg) }
+.folio .leaf-word { width: 54px; font-size: 14px }
+/* The fold down the middle. */
+.folio .leaf::after { content: ""; position: absolute; inset: 0; pointer-events: none }
+.folio .leaf-left::after { background: linear-gradient(270deg, rgb(20 14 6 / 0.26), transparent 34%) }
+.folio .leaf-right::after { background: linear-gradient(90deg, rgb(20 14 6 / 0.26), transparent 34%) }
+.leaf-number { animation: leaf-number 0.5s cubic-bezier(0.16, 1, 0.3, 1) }
+@keyframes leaf-number { from { opacity: 0; transform: translateY(0.9em) } }
+@media (prefers-reduced-motion: reduce) { .leaf-number { animation: none } }

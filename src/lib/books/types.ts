@@ -46,7 +46,9 @@ export type Book = {
   title: string;
   description: string;
   /** Where each part begins. */
-  sections: { page: number; title: string; /** A new part of the book, rather than a chapter in one. */ part?: boolean }[];
+  sections: { page: number; title: string; /** A new part of the book, rather than a chapter in one. */ part?: boolean; /** Offer it at the top of the reader. */ jump?: boolean }[];
+  /** Books that start counting again in each part. `zero` is where printed page 0 would be; what comes before page 2 gets roman numerals. */
+  parts?: { page: number; zero: number }[];
   /** Who made it, if it was not us. */
   credit?: string;
   /** Width over height of a page. 0.75 unless given. */

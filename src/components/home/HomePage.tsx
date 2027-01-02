@@ -8,88 +8,87 @@ import { Portrait } from "../people/Portrait";
 import { Troupe } from "../people/Troupe";
 import { cn } from "../ui";
 import { type Beat, between, type Card, clamp, Deck, type Entrance, inOut, out, type Spot } from "./Deck";
+import { Ribbon } from "./Ribbon";
 import { Scene, Tag, Words } from "./Words";
 
 const byId = (id: string) => BUILTIN_COMPONENTS.find((c) => c.id === id)!;
 
 /** A card showing a component's picture. Several are in view at once, so they stay small. */
-const shot = (id: string, eager = false): Card => ({
+const shot = (id: string): Card => ({
   key: id,
   name: byId(id).name,
   href: `/components/${id}`,
   // eslint-disable-next-line @next/next/no-img-element
-  face: <img src={id === "corner-shop" ? "/large/corner-shop-card.webp" : `/posters/${id}.webp`} alt="" draggable={false} loading={eager ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover" />,
+  face: <img src={id === "corner-shop" ? "/large/corner-shop-card.webp" : `/posters/${id}.webp`} alt="" draggable={false} loading="lazy" decoding="async" className="h-full w-full object-cover" />,
 });
 
-/* ============================ 1 and 2: THE FAN, THE STAIRS ============================ */
+/* ================================== 1: THE RIBBON ================================== */
 
-const FAN: Card[] = ["holo-card", "liquid-showcase", "corner-shop", "glass-carousel", "zero-gravity", "cheering-crowd", "koi-pond"].map((id) => shot(id, true));
+function Hero() {
+  const stage = useRef<HTMLDivElement>(null), top = useRef<HTMLSpanElement>(null), bottom = useRef<HTMLSpanElement>(null), aside = useRef<HTMLDivElement>(null);
+  const line = "display absolute inset-x-0 block -translate-y-1/2 whitespace-nowrap text-[8.9vw] sm:text-[clamp(56px,min(7.4vw,14svh),132px)]";
+  return (
+    <div ref={stage} className="relative h-[400svh] motion-reduce:h-auto">
+      <Scene now className="sticky top-16 h-[calc(100svh-64px)] px-2 pb-2 text-center md:px-3 md:pb-3">
+        <div className="hero-sheet relative h-full overflow-hidden rounded-[24px] md:rounded-[32px]">
+          <Ribbon stage={stage} lines={[top, bottom, aside]} />
+          <h1 className="pointer-events-none absolute inset-0 z-10">
+            {/* The outer span places the line, the inner one is moved by the scroll. */}
+            <span className={cn(line, "top-[33%] md:top-[35%]")}>
+              <span ref={top} className="block will-change-transform">
+                <Words text="Animated" delay={0.1} /> <em className="tracking-[-0.055em]"><Words text="components" delay={0.1} from={1} /></em>
+              </span>
+            </span>{" "}
+            <span className={cn(line, "top-[58%] md:top-[64%]")}>
+              <span ref={bottom} className="block will-change-transform">
+                <Words text="for your website" delay={0.1} from={2} />
+              </span>
+            </span>
+          </h1>
+          <div ref={aside} className="absolute inset-0 z-[11]">
+            <p className="absolute inset-x-6 top-[45.5%] mx-auto max-w-[680px] -translate-y-1/2 text-balance text-[16px] font-medium leading-[1.4] text-cobalt md:top-[49.5%] md:text-[18px]">
+              <Words text="The UI Shop is a library of animated components for React and HTML websites. Preview one, change its settings, then copy the code." delay={0.7} step={0.03} />
+            </p>
+            <div className="absolute inset-x-0 top-[70%] flex justify-center gap-2.5 md:top-[76%]">
+              <Link href="/components" className="focus-in pill px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1s" }}>
+                Browse components
+              </Link>
+              <Link href="/explore" className="focus-in pill pill-line px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1.15s" }}>
+                Visit the gallery
+              </Link>
+            </div>
+            <p aria-hidden className="absolute inset-x-0 bottom-[3%] flex flex-col items-center gap-2 text-[14px] font-medium motion-reduce:hidden">
+              Scroll to explore
+              <span className="scroll-cue" />
+            </p>
+          </div>
+        </div>
+      </Scene>
+    </div>
+  );
+}
 
-/* All the numbers below are shares of the window, measured from the reference: see .reanimate/home-flow/spec.md */
-const fan = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => {
-  const u = i - (n - 1) / 2, w = phone ? W * 0.33 : Math.min(W * 0.163, H * 0.3);
-  return { x: W / 2 + u * (phone ? W * 0.118 : Math.min(W * 0.089, w * 0.56)), y: H * (phone ? 0.54 : 0.575) + Math.pow(Math.abs(u) / 3, 2) * w * 0.09, w, r: u * 4 };
-};
-const pile = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => ({ x: W * (phone ? 0.87 : 0.515) - (n - 1 - i) * 1.5, y: H * (phone ? 0.66 : 0.7), w: phone ? W * 0.2 : Math.min(W * 0.145, H * 0.27), r: 0 });
+/* ================================== 2: THE STAIRS ================================== */
+
+const STAIRS: Card[] = ["holo-card", "liquid-showcase", "corner-shop", "glass-carousel", "zero-gravity", "cheering-crowd", "koi-pond"].map((id) => shot(id));
+
+/* Shares of the window, measured from the reference: see .reanimate/home-flow/spec.md */
+const pile = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => ({ x: W * (phone ? 0.5 : 0.56) - (n - 1 - i) * 1.5, y: H * 0.74, w: phone ? W * 0.32 : Math.min(W * 0.16, H * 0.3), r: (i - n + 1) * 1.2 });
 const stairs = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => (phone ? { x: W * (0.24 + i * 0.155), y: H * (0.7 + i * 0.055), w: W * 0.4, r: 0 } : { x: W * (0.47 + i * 0.128), y: H * (0.66 + i * 0.07), w: W * 0.193, r: 0 });
-
-const TRAVEL: Beat[] = [
-  { at: 0, spot: fan },
-  { at: 0.03, spot: fan },
-  { at: 0.46, spot: pile },
-  { at: 0.58, spot: pile },
+const OPEN: Beat[] = [
+  { at: 0, spot: pile },
+  { at: 0.92, spot: stairs },
   { at: 1, spot: stairs },
 ];
 
-/** The front card flies up from under the page, lands, and the rest slide out from behind it. */
-const arrive: Entrance = (i, n, t, s, home) => {
-  const begin = 0.1, land = 1.0, open = 0.98, spread = 1.12;
-  if (t > open + spread) return null;
-  const first = fan(Math.floor(n / 2), n, s), k = clamp((t - begin) / land), u = 1 - (1 - k) * (1 - k), up: Spot = { x: s.W / 2, y: s.H * 1.2 + (first.y - s.H * 1.2) * u, w: first.w * (1.25 - 0.25 * u), r: -24 + 19 * u };
-  // Quick to open, slow to settle: half way after a third of the time.
-  const v = inOut(Math.pow(clamp((t - open) / spread), 0.68));
-  return { ...between(up, home, v), o: i === n - 1 || t > begin + 0.55 ? 1 : 0 };
-};
-
-function Opening() {
-  const H1 = "display sm:text-[66px] lg:text-[clamp(56px,min(6.2vw,11.5svh),104px)]";
-  const full = "relative min-h-[calc(100svh-64px)]";
+function Stairs() {
+  const big = "display sm:text-[66px] lg:text-[clamp(56px,min(6.2vw,11.5svh),104px)]";
   return (
     <div className="relative">
-      <Deck cards={FAN} plan={TRAVEL} entrance={arrive} />
-      <Scene now className={cn(full, "px-4 pt-[6svh] text-center md:pt-[5svh]")}>
-        <h1 className={cn(H1, "mx-auto max-w-[1100px] text-[9.3vw]")}>
-          <Words text="Animated components" delay={0.1} />
-          <br />
-          <Words text="for your website" delay={0.1} from={2} />
-        </h1>
-        <Tag name="Mira" colour="#0a5fe8" delay={1.9} className="tag-start left-[14%] top-[36%] -rotate-6 md:left-[25%] md:top-[36.5%]" />
-        <Tag name="Kit" colour="#ff6b4a" delay={2.1} className="tag-start right-[10%] top-[37%] rotate-6 md:right-[24%] md:top-[37.5%]" />
-        <div className="absolute inset-x-4 bottom-[5svh] z-30 md:bottom-[4.5svh]">
-          <p className="steps-aside mx-auto max-w-[660px] text-balance text-[18px] leading-[1.4] text-muted md:text-[20px]">
-            <Words text="The UI Shop is a library of animated components for React and HTML websites. Preview one, change its settings, then copy the code." delay={1.2} step={0.05} />
-          </p>
-          <div className="mt-5 flex justify-center gap-2.5">
-            <Link href="/components" className="focus-in pill px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1.4s" }}>
-              Browse components
-            </Link>
-            <Link href="/explore" className="focus-in pill pill-line px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1.6s" }}>
-              Visit the gallery
-            </Link>
-          </div>
-        </div>
-        <Troupe
-          className="bottom-0 hidden md:block"
-          height={150}
-          cast={[
-            { who: "otis", at: 0.09, does: ["point", "look", "think"], stroll: [0.05, 0.2], from: 1000 },
-            { who: "june", at: 0.9, does: ["look", "stand", "point"], stroll: [0.8, 0.95], face: -1, from: 1000 },
-          ]}
-        />
-      </Scene>
-      <Scene className={cn(full, "px-4 pt-[7svh] md:px-8")}>
+      <Deck cards={STAIRS} plan={OPEN} />
+      <Scene className="sticky top-16 min-h-[calc(100svh-64px)] px-4 pt-[7svh] md:px-8">
         <div className="mx-auto max-w-[1376px]">
-          <h2 className={cn(H1, "text-[10vw]")}>
+          <h2 className={cn(big, "text-[10vw]")}>
             <Words text="Try it live," />
             <br />
             <span className="text-cobalt">
@@ -108,6 +107,7 @@ function Opening() {
         <Tag name="June" colour="#16171b" delay={0} className="tag-end left-[22%] top-[55%] -rotate-3 md:left-[45%] md:top-[44%]" />
         <Tag name="Ravi" colour="#d7ff81" ink="#16171b" delay={0} className="tag-end left-[56%] top-[66%] rotate-3 md:left-[73%] md:top-[58%]" />
       </Scene>
+      <div className="h-[75svh] motion-reduce:h-0" />
     </div>
   );
 }
@@ -329,7 +329,8 @@ const Doors = dynamic(() => import("./Basement").then((m) => m.Doors), { ssr: fa
 export function HomePage() {
   return (
     <div className="relative overflow-x-clip">
-      <Opening />
+      <Hero />
+      <Stairs />
       <BigScreen />
       <WorksWith />
       <div className="h-24 md:h-36" />

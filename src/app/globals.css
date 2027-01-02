@@ -557,13 +557,6 @@ input[type="range"].shop-range::-moz-range-thumb {
   to { transform: translateX(-100%) }
 }
 /* Things that belong to one arrangement of the deck: see Deck. */
-.steps-aside {
-  transition: opacity 0.25s;
-}
-[data-beat="leaving"] .steps-aside {
-  opacity: 0;
-}
-.tag-start,
 .tag-end {
   transition: scale 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
@@ -571,7 +564,6 @@ input[type="range"].shop-range::-moz-range-thumb {
   animation: none !important;
   opacity: 1 !important;
 }
-[data-beat]:not([data-beat="start"]) .tag-start,
 [data-beat]:not([data-beat="end"]) .tag-end {
   scale: 0;
 }
@@ -600,4 +592,46 @@ input[type="range"].shop-range::-moz-range-thumb {
 }
 @media (prefers-reduced-motion: reduce) {
   .radio-on .radio-bar { animation: none; transform: scaleY(0.8) }
+}
+
+/* The hero's sheet of paper: see components/home/Ribbon. */
+.hero-sheet {
+  background: #ebeae6 radial-gradient(circle, rgb(22 23 27 / 0.1) 0.8px, transparent 1.1px) 0 0 / 22px 22px;
+}
+.scroll-cue {
+  position: relative;
+  width: 20px;
+  height: 30px;
+  border: 1.5px solid var(--cobalt);
+  border-radius: 10px;
+}
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--cobalt);
+  animation: scroll-cue 1.8s cubic-bezier(0.5, 0, 0.2, 1) infinite;
+}
+@keyframes scroll-cue {
+  60%, 100% { transform: translateY(8px); opacity: 0 }
+}
+
+/* The about page: see components/about. */
+.duo-half {
+  flex: 1 1 0%;
+  transition: flex-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (min-width: 768px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .duo-half:hover { flex-grow: 1.18 }
+}
+.two-ways {
+  touch-action: pan-y;
+}
+.two-ways:focus-visible {
+  opacity: 0.25;
 }

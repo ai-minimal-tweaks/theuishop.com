@@ -29,6 +29,8 @@ npm run lint && npm run typecheck
 | Local persistence | `src/lib/store.ts` | Bag (to download), saved (hearted), recent, user components and per-component configs in localStorage. |
 | The people | `src/components/people` | Eight original characters drawn as vector line art. `rig.ts` holds the poses, `cast.ts` who they are, `Person.ts` draws one, and `<Troupe>` puts them on any edge. |
 | Design-tool hover | `src/components/ui/Inspector.tsx` | Add `data-pick="Name"` to anything to give it the gliding selection frame and real size. |
+| Hero ribbon | `src/components/home/Ribbon.tsx` | Pictures flying along a path as the hero scrolls, in plain WebGL. `PATH` holds the route. |
+| About page | `src/components/about/` | `Halftone.tsx` prints a portrait in dots that swell into the photo. Portraits are cut-outs in `public/people/`. |
 | Home deck | `src/components/home/Deck.tsx` | The cards that travel down the home page. A list of beats says where every card sits at each point of the scroll. |
 | Home sections | `src/components/home/` | `HomePage.tsx` loads first; `Downstairs.tsx` and `Basement.tsx` are fetched as the reader gets near them. |
 | Search | `src/components/shell/CommandPalette.tsx` | Grows out of the button marked `data-search-trigger` and shrinks back into it. |

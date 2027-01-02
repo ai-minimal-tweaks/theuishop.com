@@ -1,6 +1,7 @@
 export const NAV = [
   { href: "/explore", label: "Gallery" },
   { href: "/docs", label: "Docs" },
+  { href: "/about", label: "About" },
 ];
 
 /** Pages the search can jump to. */

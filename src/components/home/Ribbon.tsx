@@ -7,13 +7,17 @@
  * Drawn with plain WebGL. Pictures are bent to follow the path, so each one is
  * a strip of thin slices. What passes behind the headline is copied to a second
  * canvas underneath it. Numbers come from .reanimate/hero/spec.md.
+ *
+ * It takes one screen of scrolling. By then the last picture is in the middle of
+ * the near pass, and it leaves the ribbon to become the next section's first card.
  */
 import { useRouter } from "next/navigation";
 import { type RefObject, useEffect, useRef } from "react";
 import { onTick } from "../people/Troupe";
+import { baton, type Hand, LAST } from "./baton";
 
-const IDS = ["koi-pond", "party-neon", "corner-shop", "glass-carousel", "interactive-orb", "zero-gravity", "horizon-glyphs", "wardrobe-rail", "cheering-crowd", "liquid-showcase", "holo-card", "aurora", "tilted-card", "particles", "glass-card", "mesh-gradient"];
-const COUNT = 23;
+const IDS = ["koi-pond", "party-neon", "corner-shop", "glass-carousel", "interactive-orb", "zero-gravity", "horizon-glyphs", "wardrobe-rail", "cheering-crowd", "liquid-showcase", LAST];
+const COUNT = IDS.length;
 /** Sizes the headline's blur may take, in pixels. */
 const SMEARS = [1, 2, 3, 5, 8, 12, 18, 27, 44];
 const ASPECT = 800 / 550;
@@ -128,9 +132,9 @@ export function Ribbon({ stage, lines }: { /** The element whose scroll drives t
         }
       }
       total = s;
-      // At rest the first picture has just climbed into view; at the end the last one is well up the final climb.
+      // At rest the first picture has just climbed into view; at the end the last one is in the middle of the near pass.
       rest = path.find((p) => p[1] < H * (W < 768 ? 0.84 : 0.79))![5];
-      reach = turn2 + COUNT + (total - turn2) * 0.34;
+      reach = path.find((p) => p[5] > turn1 && p[0] < W * 0.56)![5] + COUNT - 0.5;
       dirty = true;
     };
     const point = (s: number, close: number) => {
@@ -189,19 +193,20 @@ export function Ribbon({ stage, lines }: { /** The element whose scroll drives t
         backClear = !behind.length;
       }
       gl.clear(gl.COLOR_BUFFER_BIT);
-      order.filter((i) => middle(i) >= turn2).forEach((i) => draw(i, head, close));
-      order.filter((i) => middle(i) >= turn1 && middle(i) < turn2).reverse().forEach((i) => draw(i, head, close));
+      const mine = baton.taken ? order.slice(0, -1) : order;
+      mine.filter((i) => middle(i) >= turn2).forEach((i) => draw(i, head, close));
+      mine.filter((i) => middle(i) >= turn1 && middle(i) < turn2).reverse().forEach((i) => draw(i, head, close));
       shield();
     };
 
     /* ---- the headline: pulled apart by the scroll, smeared by its own speed ---- */
     let lastShift = 0, smear = 0, smeared = -1;
     const pull = (head: number, dt: number) => {
-      const leave = reach - 8.5, shift = W * (0.0031 * (Math.min(head, leave) - rest) + Math.pow(clamp((head - leave) / 8.5), 1.7) * 1.05), speed = dt ? Math.abs(shift - lastShift) / dt : 0;
+      const done = (head - rest) / (reach - rest), shift = W * (0.1 * Math.min(done, 0.52) + Math.pow(clamp((done - 0.52) / 0.4), 1.7) * 1.05), speed = dt ? Math.abs(shift - lastShift) / dt : 0;
       lastShift = shift;
       top.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
       bottom.style.transform = `translate3d(${(-shift).toFixed(1)}px, 0, 0)`;
-      const fade = 1 - smooth(reach - 5, reach - 0.5, head);
+      const fade = 1 - smooth(0.4, 0.6, done);
       aside.style.opacity = fade.toFixed(3);
       aside.style.visibility = fade < 0.02 ? "hidden" : "";
       smear += (Math.min(W * 0.034, 44, speed * 0.036) - smear) * (dt ? 1 - Math.exp(-14 * dt) : 1);
@@ -214,7 +219,7 @@ export function Ribbon({ stage, lines }: { /** The element whose scroll drives t
       top.style.filter = bottom.style.filter = s ? "url(#smear)" : "";
     };
 
-    let head = 0, age = 0, stop: (() => void) | undefined;
+    let head = 0, age = 0, held = false, stop: (() => void) | undefined;
     const goal = () => { const r = wrap.getBoundingClientRect(); return rest + clamp((64 - r.top) / Math.max(1, r.height - front.clientHeight), 0, 1.35) * (reach - rest); };
     const step = (dt: number) => {
       if (!path.length) return;
@@ -223,11 +228,19 @@ export function Ribbon({ stage, lines }: { /** The element whose scroll drives t
       const to = goal() + Math.sin(age * 0.8) * 0.16 * (1 - smooth(rest, rest + 3, goal())), was = head;
       head += (to - head) * (1 - Math.exp(-(age < 1.6 ? 3.2 : 9) * dt));
       pics.forEach((p) => { if (p.ready && p.shown < 1) { p.shown = Math.min(1, p.shown + dt * 3.5); dirty = true; } });
-      if (Math.abs(head - was) > 0.0004 || dirty) { dirty = false; paint(head); }
+      if (Math.abs(head - was) > 0.0004 || dirty || held !== baton.taken) { dirty = false; held = baton.taken; paint(head); }
       pull(Math.max(rest, head), dt);
     };
     measure();
     head = goal() > rest + 0.5 || still ? goal() : rest - 3.5;
+    /** Where the last picture is right now. Once the deck has it, it hangs back near the middle, and lets the others go on without it. */
+    const last = (): Hand | null => {
+      const r = front.getBoundingClientRect(), brake = reach - COUNT - 1, run = head - COUNT - brake, s = brake + (run > 0 ? 1.4 * (1 - Math.exp(-run / 1.4)) : run);
+      if (!path.length || !r.width || s < -1) return null;
+      const close = closeness(head), [a, m, b] = [s + 0.022, s + 0.5, s + 0.978].map((v) => point(clamp(v, 0, total), close)), flip = b.x < a.x ? -1 : 1;
+      return { x: r.left + m.x, y: r.top + m.y, w: Math.hypot(b.x - a.x, b.y - a.y), h: Math.hypot(m.nx, m.ny) * 2, r: (Math.atan2((b.y - a.y) * flip, (b.x - a.x) * flip) * 180) / Math.PI };
+    };
+    if (!still) baton.spot = last;
     const ro = new ResizeObserver(() => { measure(); if (still && path.length) paint(head); });
     ro.observe(front);
     const io = new IntersectionObserver(([e]) => {
@@ -254,6 +267,7 @@ export function Ribbon({ stage, lines }: { /** The element whose scroll drives t
     host.addEventListener("click", press);
     return () => {
       gone = true;
+      if (baton.spot === last) Object.assign(baton, { spot: null, taken: false });
       stop?.();
       io.disconnect();
       ro.disconnect();

@@ -7,6 +7,7 @@ import { LiveThumbnail } from "../library/ComponentCard";
 import { Portrait } from "../people/Portrait";
 import { Troupe } from "../people/Troupe";
 import { cn } from "../ui";
+import { LAST } from "./baton";
 import { type Beat, between, type Card, clamp, Deck, type Entrance, inOut, out, type Spot } from "./Deck";
 import { Glass, GlassButton } from "./GlassButton";
 import { Ribbon } from "./Ribbon";
@@ -15,12 +16,12 @@ import { Scene, Tag, Words } from "./Words";
 const byId = (id: string) => BUILTIN_COMPONENTS.find((c) => c.id === id)!;
 
 /** A card showing a component's picture. Several are in view at once, so they stay small. */
-const shot = (id: string): Card => ({
+const shot = (id: string, now = false): Card => ({
   key: id,
   name: byId(id).name,
   href: `/components/${id}`,
   // eslint-disable-next-line @next/next/no-img-element
-  face: <img src={id === "corner-shop" ? "/large/corner-shop-card.webp" : `/posters/${id}.webp`} alt="" draggable={false} loading="lazy" decoding="async" className="h-full w-full object-cover" />,
+  face: <img src={id === "corner-shop" ? "/large/corner-shop-card.webp" : `/posters/${id}.webp`} alt="" draggable={false} loading={now ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover" />,
 });
 
 /* ================================== 1: THE RIBBON ================================== */
@@ -29,7 +30,7 @@ function Hero() {
   const stage = useRef<HTMLDivElement>(null), top = useRef<HTMLSpanElement>(null), bottom = useRef<HTMLSpanElement>(null), aside = useRef<HTMLDivElement>(null);
   const line = "display absolute inset-x-0 block -translate-y-1/2 whitespace-nowrap text-[8.9vw] sm:text-[clamp(56px,min(7.4vw,14svh),132px)]";
   return (
-    <div ref={stage} className="relative h-[400svh] motion-reduce:h-auto">
+    <div ref={stage} className="relative h-[195svh] motion-reduce:h-auto">
       <Scene now className="sticky top-16 h-[calc(100svh-64px)] px-2 pb-2 text-center md:px-3 md:pb-3">
         <div className="hero-sheet relative h-full overflow-hidden rounded-[24px] md:rounded-[32px]">
           <Glass />
@@ -69,10 +70,11 @@ function Hero() {
 
 /* ================================== 2: THE STAIRS ================================== */
 
-const STAIRS: Card[] = ["holo-card", "liquid-showcase", "corner-shop", "glass-carousel", "zero-gravity", "cheering-crowd", "koi-pond"].map((id) => shot(id));
+/** The first one arrives from the hero. */
+const STAIRS: Card[] = [LAST, "liquid-showcase", "corner-shop", "glass-carousel", "zero-gravity", "cheering-crowd", "koi-pond"].map((id) => shot(id, id === LAST));
 
 /* Shares of the window, measured from the reference: see .reanimate/home-flow/spec.md */
-const pile = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => ({ x: W * (phone ? 0.5 : 0.56) - (n - 1 - i) * 1.5, y: H * 0.74, w: phone ? W * 0.32 : Math.min(W * 0.16, H * 0.3), r: (i - n + 1) * 1.2 });
+const pile = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => ({ x: W * (phone ? 0.5 : 0.56) - i * 1.5, y: H * 0.74, w: phone ? W * 0.32 : Math.min(W * 0.16, H * 0.3), r: -i * 1.2 });
 const stairs = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => (phone ? { x: W * (0.24 + i * 0.155), y: H * (0.7 + i * 0.055), w: W * 0.4, r: 0 } : { x: W * (0.47 + i * 0.128), y: H * (0.66 + i * 0.07), w: W * 0.193, r: 0 });
 const OPEN: Beat[] = [
   { at: 0, spot: pile },
@@ -84,7 +86,7 @@ function Stairs() {
   const big = "display sm:text-[66px] lg:text-[clamp(56px,min(6.2vw,11.5svh),104px)]";
   return (
     <div className="relative">
-      <Deck cards={STAIRS} plan={OPEN} />
+      <Deck cards={STAIRS} plan={OPEN} caught />
       <Scene className="sticky top-16 min-h-[calc(100svh-64px)] px-4 pt-[7svh] md:px-8">
         <div className="mx-auto max-w-[1376px]">
           <h2 className={cn(big, "text-[10vw]")}>

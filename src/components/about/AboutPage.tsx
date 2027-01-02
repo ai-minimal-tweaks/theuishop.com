@@ -59,7 +59,7 @@ function Duo() {
 
 /* ===================================== 2: THE REASON ===================================== */
 
-const REASON = "The cost of building has come down for everyone. Looking world class should not be the expensive part. So we are curating a library of premium components for your website or your app, for little to no fee.";
+const REASON = "The cost of building has come down for everyone. Looking world class should not be the expensive part. So we (Anshul & Aman) are curating a library of premium components for your website or your app, for little to no fee.";
 
 /** A statement that inks itself in, word by word, as you read down it. */
 function Reason() {
@@ -71,7 +71,7 @@ function Reason() {
   return (
     <div ref={ref} className="relative h-[230svh] motion-reduce:h-auto">
       <div className="sticky top-16 flex min-h-[calc(100svh-64px)] items-center px-4 py-16 md:px-8">
-        <p className="display mx-auto max-w-[1180px] text-[10vw] leading-[1.04] sm:text-[52px] lg:text-[clamp(52px,min(6vw,11svh),96px)]">
+        <p className="display mx-auto max-w-[1180px] text-pretty text-[10vw] leading-[1.04] sm:text-[52px] lg:text-[clamp(48px,min(5.4vw,9.8svh),92px)]">
           {words.map((w, i) => (
             <span key={i}>
               <span data-w="" className={cn(i >= words.length - 5 && "text-cobalt")}>{w}</span>{" "}

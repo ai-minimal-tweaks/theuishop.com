@@ -7,7 +7,7 @@ export function generateStaticParams() {
   return BUILTIN_COMPONENTS.map((c) => ({ slug: c.id }));
 }
 
-export const metadata = { title: "Component playground", description: "Preview, customise and export this component." };
+export const metadata = { title: "Component playground", description: "Preview this animated component, change its settings and copy the code." };
 
 export default function ComponentPage() {
   return (

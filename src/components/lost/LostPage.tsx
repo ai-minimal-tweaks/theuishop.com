@@ -160,7 +160,7 @@ function Address() {
         <span className={cn("decoration-[3px] underline-offset-[5px]", goal < 0 ? "text-[#d92b1c] underline decoration-wavy" : found ? "text-accent" : "text-fg")}>{shown}</span>
         <span className="lost-caret !bg-ink" />
       </span>
-      <span className={cn("grid h-11 shrink-0 place-items-center rounded-full px-5 text-[16px] transition-colors duration-200", found ? "bg-cobalt text-white" : "bg-mist text-muted")}>{goal < 0 ? "Wrong turn" : found ? "Go" : "Looking"}</span>
+      <span className={cn("grid h-11 shrink-0 place-items-center rounded-full px-5 text-[16px] transition-colors duration-200", found ? "bg-cobalt text-white" : "bg-mist text-muted")}>{goal < 0 ? "Not found" : found ? "Go" : "Looking"}</span>
     </Link>
   );
 }
@@ -263,7 +263,7 @@ export function LostPage() {
 
         <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,680px)] lg:items-end lg:gap-14">
           <div>
-            <p className="max-w-[34ch] text-[19px] font-medium leading-[1.35] tracking-[-0.03em] md:text-[22px]">Either the address has a slip in it, or this one is still on the workbench. We’re having a guess below.</p>
+            <p className="max-w-[34ch] text-[19px] font-medium leading-[1.35] tracking-[-0.03em] md:text-[22px]">This page does not exist. The address may be wrong, or the page is not built yet. Try one of these instead.</p>
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link href="/components" className="pill pill-ink px-5 py-2.5 text-[16px]">
                 Browse components
@@ -292,7 +292,7 @@ export function LostPage() {
       <div aria-hidden className="lost-tape flex overflow-hidden bg-ink py-3.5 text-lime">
         {[0, 1].map((k) => (
           <p key={k} className="lost-run flex shrink-0 items-center text-[20px] font-bold tracking-[-0.04em] md:text-[26px]">
-            {["Work in progress", "Please don’t lean on the letters", "Wet paint", "This way to nowhere", "Back in a bit"].map((t) => (
+            {["Error 404", "Page not found", "Work in progress"].map((t) => (
               <span key={t} className="flex items-center whitespace-nowrap">
                 {t}
                 <svg viewBox="0 0 60 30" className="mx-6 h-[.8em] w-[1.6em]">

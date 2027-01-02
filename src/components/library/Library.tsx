@@ -96,13 +96,13 @@ function Shop({ params }: { params: Pick<URLSearchParams, "get" | "toString"> })
           ]}
         />
         <h1 className="display text-[13vw] sm:text-6xl md:text-[84px]">{activeLabel}</h1>
-        <p className="mx-auto mt-4 max-w-xl text-[17px] leading-7 text-muted">
-          Everything here is switched on. Point at a component to set it off, open it to change everything about it.
+        <p className="mx-auto mt-4 max-w-xl text-balance text-[17px] leading-7 text-muted">
+          Animated components for React, HTML and Tailwind websites. Open one to preview it, change its settings and copy the code.
         </p>
       </div>
 
       <p role="status" className="sr-only">
-        {results.length ? `Showing ${activeLabel}${q.trim() ? ` matching ${q.trim()}` : ""}` : "Nothing matches"}
+        {results.length ? `Showing ${activeLabel}${q.trim() ? ` matching ${q.trim()}` : ""}` : "No components match"}
       </p>
 
       {/* Filters */}
@@ -185,7 +185,7 @@ function Shop({ params }: { params: Pick<URLSearchParams, "get" | "toString"> })
 
         <div className="min-w-0 flex-1">
           {results.length === 0 ? (
-            <EmptyState title="Nothing on the shelf matches that" description="Try a shorter word, or clear the filters and have a wander." action={<Button onClick={clear}>Clear filters</Button>} />
+            <EmptyState title="No components match your search" description="Try a shorter word, or clear the filters." action={<Button onClick={clear}>Clear filters</Button>} />
           ) : grouped ? (
             <div className="space-y-8 md:space-y-12">
               {sections.map((s) => (

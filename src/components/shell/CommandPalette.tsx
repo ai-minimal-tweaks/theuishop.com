@@ -140,7 +140,7 @@ export function CommandPalette() {
                   }
                   if (e.key === "Enter" && results[active]) go(results[active].href);
                 }}
-                placeholder="Search the shop"
+                placeholder="Search components"
                 aria-label="Search components and pages"
                 role="combobox"
                 aria-expanded
@@ -155,8 +155,8 @@ export function CommandPalette() {
 
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ delay: 0.1, duration: 0.25 }} className="overflow-y-auto overscroll-contain" style={{ width: boxes.to.width - 2, maxHeight: room - HEAD }}>
               <div ref={list} className="px-3 pb-3">
-                {!q.trim() && <p className="px-3 pb-1.5 pt-1 text-[15px] text-muted">A few to start with</p>}
-                {results.length === 0 && <p className="px-3 py-9 text-[17px] text-muted">Nothing on the shelves for “{q}”. Try a simpler word.</p>}
+                {!q.trim() && <p className="px-3 pb-1.5 pt-1 text-[15px] text-muted">Suggested components</p>}
+                {results.length === 0 && <p className="px-3 py-9 text-[17px] text-muted">No results for “{q}”. Try a shorter word.</p>}
                 <ul id="search-results" role="listbox">
                   {results.map((r, i) => (
                     <motion.li key={r.id} id={`search-${i}`} role="option" aria-selected={i === active} layout={still ? false : "position"} initial={still ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 + i * 0.035, type: "spring", stiffness: 380, damping: 32, layout: { delay: 0, type: "spring", stiffness: 420, damping: 36 } }}>

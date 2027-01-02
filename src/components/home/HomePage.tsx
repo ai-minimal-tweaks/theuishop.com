@@ -30,7 +30,7 @@ const fan = (i: number, n: number, { W, H, phone }: { W: number; H: number; phon
   const u = i - (n - 1) / 2, w = phone ? W * 0.33 : Math.min(W * 0.163, H * 0.3);
   return { x: W / 2 + u * (phone ? W * 0.118 : Math.min(W * 0.089, w * 0.56)), y: H * (phone ? 0.54 : 0.575) + Math.pow(Math.abs(u) / 3, 2) * w * 0.09, w, r: u * 4 };
 };
-const pile = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => ({ x: W * (phone ? 0.85 : 0.47) - (n - 1 - i) * 1.5, y: H * (phone ? 0.66 : 0.7), w: phone ? W * 0.24 : Math.min(W * 0.145, H * 0.27), r: 0 });
+const pile = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => ({ x: W * (phone ? 0.87 : 0.515) - (n - 1 - i) * 1.5, y: H * (phone ? 0.66 : 0.7), w: phone ? W * 0.2 : Math.min(W * 0.145, H * 0.27), r: 0 });
 const stairs = (i: number, n: number, { W, H, phone }: { W: number; H: number; phone: boolean }): Spot => (phone ? { x: W * (0.24 + i * 0.155), y: H * (0.7 + i * 0.055), w: W * 0.4, r: 0 } : { x: W * (0.47 + i * 0.128), y: H * (0.66 + i * 0.07), w: W * 0.193, r: 0 });
 
 const TRAVEL: Beat[] = [
@@ -52,22 +52,22 @@ const arrive: Entrance = (i, n, t, s, home) => {
 };
 
 function Opening() {
-  const H1 = "display text-[11.3vw] sm:text-[66px] lg:text-[clamp(56px,min(6.2vw,11.5svh),104px)]";
+  const H1 = "display sm:text-[66px] lg:text-[clamp(56px,min(6.2vw,11.5svh),104px)]";
   const full = "relative min-h-[calc(100svh-64px)]";
   return (
     <div className="relative">
       <Deck cards={FAN} plan={TRAVEL} entrance={arrive} />
       <Scene now className={cn(full, "px-4 pt-[6svh] text-center md:pt-[5svh]")}>
-        <h1 className={cn(H1, "mx-auto max-w-[1100px]")}>
-          <Words text="Components that" delay={0.1} />
+        <h1 className={cn(H1, "mx-auto max-w-[1100px] text-[9.3vw]")}>
+          <Words text="Animated components" delay={0.1} />
           <br />
-          <Words text="can’t sit still" delay={0.1} from={2} />
+          <Words text="for your website" delay={0.1} from={2} />
         </h1>
         <Tag name="Mira" colour="#0a5fe8" delay={1.9} className="tag-start left-[14%] top-[36%] -rotate-6 md:left-[25%] md:top-[36.5%]" />
         <Tag name="Kit" colour="#ff6b4a" delay={2.1} className="tag-start right-[10%] top-[37%] rotate-6 md:right-[24%] md:top-[37.5%]" />
         <div className="absolute inset-x-4 bottom-[5svh] z-30 md:bottom-[4.5svh]">
-          <p className="steps-aside mx-auto max-w-[520px] text-[18px] leading-[1.4] text-muted md:text-[20px]">
-            <Words text="Pick one up, change anything about it while it runs, then take the code home." delay={1.2} step={0.05} />
+          <p className="steps-aside mx-auto max-w-[660px] text-balance text-[18px] leading-[1.4] text-muted md:text-[20px]">
+            <Words text="The UI Shop is a library of animated components for React and HTML websites. Preview one, change its settings, then copy the code." delay={1.2} step={0.05} />
           </p>
           <div className="mt-5 flex justify-center gap-2.5">
             <Link href="/components" className="focus-in pill px-5 py-3 text-[16px] md:px-6 md:text-[17px]" style={{ ["--d" as string]: "1.4s" }}>
@@ -89,17 +89,17 @@ function Opening() {
       </Scene>
       <Scene className={cn(full, "px-4 pt-[7svh] md:px-8")}>
         <div className="mx-auto max-w-[1376px]">
-          <h2 className={H1}>
-            <Words text="Pick one up," />
+          <h2 className={cn(H1, "text-[10vw]")}>
+            <Words text="Try it live," />
             <br />
             <span className="text-cobalt">
-              <Words text="turn its dials," from={2} />
+              <Words text="adjust settings," from={3} />
             </span>
             <br />
-            <Words text="take it home" from={4} />
+            <Words text="copy the code" from={5} />
           </h2>
           <p className="mt-5 max-w-[34ch] text-[18px] leading-7 text-muted md:max-w-[30ch] md:text-[19px]">
-            <Words text="Every piece comes with its own controls, and hands over clean code set exactly the way you left it." delay={0.5} step={0.05} />
+            <Words text="Each component has its own controls, such as text, colour and speed. The code you copy includes your changes." delay={0.5} step={0.05} />
           </p>
           <Link href="/docs" className="focus-in pill pill-ink relative z-30 mt-6 px-5 text-[16px]" style={{ ["--d" as string]: "0.8s" }}>
             How it works
@@ -134,9 +134,9 @@ function BigScreen() {
     <Scene className="px-4 pt-32 md:px-8 md:pt-44">
       <div className="mx-auto max-w-[1280px]">
         <h2 className="display text-[38px] sm:text-[48px] lg:text-[64px]">
-          <Words text="Nothing here is" />
+          <Words text="Every preview is" />
           <br />
-          <Words text="just a picture" from={3} />
+          <Words text="the real component" from={3} />
         </h2>
         <div className="relative mt-[150px] md:mt-24">
           <Troupe
@@ -153,8 +153,8 @@ function BigScreen() {
                 Open {def.name}
               </Link>
               <div className="flex gap-2">
-                <Arrow back aria-label="Previous piece" onClick={() => go(-1)} />
-                <Arrow aria-label="Next piece" onClick={() => go(1)} />
+                <Arrow back aria-label="Previous component" onClick={() => go(-1)} />
+                <Arrow aria-label="Next component" onClick={() => go(1)} />
               </div>
             </div>
           </div>
@@ -173,7 +173,7 @@ function WorksWith() {
     <Scene className="px-4 pt-24 md:px-8 md:pt-32">
       <div className="mx-auto max-w-[1280px]">
         <p className="text-[24px] font-bold tracking-[-0.04em] md:text-[28px]">
-          <Words text="Works with" /> <span className="text-subtle"><Words text="what you have" from={2} /></span>
+          <Words text="Works with" /> <span className="text-subtle"><Words text="React, HTML and Tailwind projects" from={2} /></span>
         </p>
         <div className="marquee mt-8" aria-label={`Works with ${WORKS.join(", ")}`}>
           {[0, 1, 2].map((k) => (
@@ -208,8 +208,8 @@ const SCATTER: Card[] = [
     name: "Note",
     face: (
       <span className="flex h-full w-full flex-col justify-between bg-white p-6 text-ink">
-        <span className="text-[30px] font-bold leading-[1.02] tracking-[-0.05em]">Try before you copy</span>
-        <span className="text-[17px] leading-6 text-muted">Open any piece and play with every setting while it runs.</span>
+        <span className="text-[30px] font-bold leading-[1.02] tracking-[-0.05em]">Live previews</span>
+        <span className="text-[17px] leading-6 text-muted">Open any component and change its settings while it runs.</span>
       </span>
     ),
   },
@@ -250,9 +250,9 @@ function Sentence() {
       <Deck cards={SCATTER} plan={SORT} entrance={sprout} ratio={0.8} />
       <Scene className="relative min-h-[calc(100svh-64px)] px-4 text-center md:px-8">
         <p className="display mx-auto max-w-[1060px] pt-[53svh] text-[8.6vw] leading-[1.06] sm:text-[44px] lg:text-[clamp(40px,min(4.1vw,7.2svh),66px)]">
-          <Words text="Whether you want one good button or a whole shop front," step={0.07} /> <span className="text-cobalt"><Words text="take it, change it" step={0.07} from={10} /></span>{" "}
+          <Words text="Find buttons, text effects, backgrounds and full page sections," step={0.07} /> <span className="text-cobalt"><Words text="adjust them to match your brand" step={0.07} from={9} /></span>{" "}
           <span className="text-[#a3a7b2]">
-            <Words text="and make it your own" step={0.07} from={14} />
+            <Words text="and copy the code" step={0.07} from={15} />
           </span>
         </p>
       </Scene>
@@ -261,12 +261,12 @@ function Sentence() {
         <div className="mx-auto grid w-full max-w-[1280px] items-center gap-9 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
           <div className="order-last lg:order-none">
             <h2 className="display text-[38px] sm:text-[48px] lg:text-[64px]">
-              <Words text="Keep the ones" />
+              <Words text="Save components" />
               <br />
-              <Words text="you fall for" from={3} />
+              <Words text="for later" from={2} />
             </h2>
             <p className="mt-4 max-w-[38ch] text-[18px] leading-7 text-muted md:text-[20px] md:leading-8">
-              <Words text="Press the heart to save a piece for later, or put it in your bag and download the lot in one go." delay={0.4} step={0.04} />
+              <Words text="Press the heart to save a component. Press the plus to add it to your bag, then download everything in one ZIP." delay={0.4} step={0.04} />
             </p>
             <Link href="/bag" className="focus-in pill pill-line mt-6 px-5 text-[16px]" style={{ ["--d" as string]: "0.9s" }}>
               Open your bag

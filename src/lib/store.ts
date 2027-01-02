@@ -31,7 +31,7 @@ const EMPTY: State = {
   recent: [],
   userComponents: [],
   configs: {},
-  profile: { name: "Guest Shopper", handle: "guest", hue: 215 },
+  profile: { name: "Guest", handle: "guest", hue: 215 },
 };
 
 let state: State = EMPTY;

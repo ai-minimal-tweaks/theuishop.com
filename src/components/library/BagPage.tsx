@@ -25,14 +25,14 @@ function BagRow({ def, tuned }: { def: ComponentDefinition; tuned: boolean }) {
         <Link href={`/components/${def.id}`} className="block truncate text-xl font-bold tracking-[-0.04em] hover:text-accent md:text-2xl">
           {def.name}
         </Link>
-        <p className="mt-1 text-[15px] text-muted">{formatLine(def)}{tuned && ", altered by you"}</p>
+        <p className="mt-1 text-[15px] text-muted">{formatLine(def)}{tuned && ", with your settings"}</p>
         <div className="-ml-3 mt-1 flex flex-wrap">
           <button
             className={quiet}
             onClick={() => {
               actions.toggle("bag", def.id);
               if (!peek().saved.includes(def.id)) actions.toggle("saved", def.id);
-              toast("Saved for later");
+              toast("Moved to saved");
             }}
           >
             Save for later
@@ -42,7 +42,7 @@ function BagRow({ def, tuned }: { def: ComponentDefinition; tuned: boolean }) {
             aria-label={`Take ${def.name} out of the bag`}
             onClick={() => {
               actions.toggle("bag", def.id);
-              toast("Put back on the shelf");
+              toast("Removed from your bag");
             }}
           >
             Remove
@@ -78,9 +78,9 @@ export function BagPage() {
       const { exportBag } = await import("@/lib/export");
       const blob = await exportBag(packed.map((def) => ({ def, values: configs[def.id] ? sanitizeValues(def, configs[def.id]) : getDefaults(def) })));
       downloadBlob(blob, "the-ui-shop-bag.zip");
-      toast("All packed", { tone: "success", description: "the-ui-shop-bag.zip is on its way to your downloads." });
+      toast("Download started", { tone: "success", description: "the-ui-shop-bag.zip" });
     } catch (e) {
-      toast("The bag split", { tone: "error", description: (e as Error).message });
+      toast("Download failed", { tone: "error", description: (e as Error).message });
     } finally {
       setPacking(false);
     }
@@ -106,11 +106,11 @@ export function BagPage() {
             <aside data-pick="Your order" className="relative mt-[100px] h-fit rounded-3xl bg-lime p-7 text-ink lg:sticky lg:top-[140px] lg:mt-0">
               <Troupe className="top-0" height={116} cast={[{ who: "noor", at: 0.78, does: ["stand", "wave", "look"], stroll: [0.55, 0.88], face: -1 }]} />
               <p className="display text-4xl">
-                {packed.length} thing{packed.length === 1 ? "" : "s"}, ready to go
+                {packed.length} component{packed.length === 1 ? "" : "s"} to download
               </p>
-              <p className="mt-4 text-[17px] leading-7">One ZIP with a folder for each component: every format it comes in, your settings, and a short README.</p>
+              <p className="mt-4 text-[17px] leading-7">You get one ZIP with a folder for each component. Each folder has the code in every available format, your settings and a README.</p>
               <button onClick={checkout} disabled={packing} className="pill pill-ink mt-7 w-full px-6 py-4 text-[17px] disabled:opacity-60">
-                {packing ? "Packing your bag" : "Download everything"}
+                {packing ? "Preparing the ZIP" : "Download the ZIP"}
               </button>
             </aside>
           </div>
@@ -123,10 +123,10 @@ export function BagPage() {
                 { who: "kit", at: 0.5, does: ["stand", "wave"], stroll: [0.45, 0.7], from: 900 },
               ]}
             />
-            <p className="display max-w-xl text-4xl md:text-6xl">It’s feeling a little light</p>
-            <p className="mt-5 max-w-md text-[17px] leading-8">Press the plus on any component and it lands in here. When you are done, download the lot in one go.</p>
+            <p className="display max-w-xl text-4xl md:text-6xl">Your bag is empty</p>
+            <p className="mt-5 max-w-md text-[17px] leading-8">Press the plus on any component to add it here. You can then download everything in one ZIP.</p>
             <Link href="/components" className="pill mt-8 px-7 py-3.5 text-[17px]">
-              Go and fill it
+              Browse components
             </Link>
           </div>
         )}
@@ -134,16 +134,16 @@ export function BagPage() {
 
       <section id="saved" className="mx-auto w-full max-w-[1280px] scroll-mt-20 px-4 pb-20 md:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line pt-10">
-          <h2 className={title}>Saved for later</h2>
+          <h2 className={title}>Saved components</h2>
           {waiting.length > 1 && (
             <button
               className="pill pill-line px-5 text-[16px]"
               onClick={() => {
                 waiting.forEach((d) => actions.toggle("bag", d.id));
-                toast("All in the bag", { tone: "success" });
+                toast("Added to your bag", { tone: "success" });
               }}
             >
-              Add them all to the bag
+              Add all to your bag
             </button>
           )}
         </div>
@@ -158,7 +158,7 @@ export function BagPage() {
             </AnimatePresence>
           </div>
         ) : (
-          <p className="mt-4 max-w-md text-[18px] leading-7 text-muted">Nothing yet. Press the heart on any component to keep it here until you make up your mind.</p>
+          <p className="mt-4 max-w-md text-[18px] leading-7 text-muted">You have no saved components. Press the heart on any component to keep it here.</p>
         )}
       </section>
 

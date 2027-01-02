@@ -275,7 +275,7 @@ export function TopNav() {
           {/* The search grows out of this button: see CommandPalette. */}
           <button data-search-trigger onClick={openCommandPalette} aria-label="Search" className="mr-1 flex h-11 w-11 items-center justify-center gap-2.5 rounded-full text-[15px] font-medium text-muted transition-colors hover:text-fg lg:h-10 lg:w-[210px] lg:justify-start lg:bg-mist lg:pl-4">
             <Search size={19} className="shrink-0 text-fg" />
-            <span className="hidden lg:inline">Search the shop</span>
+            <span className="hidden lg:inline">Search components</span>
           </button>
           <div className="hidden sm:block">
             <ProfileMenu />

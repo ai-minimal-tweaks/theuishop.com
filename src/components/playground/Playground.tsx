@@ -112,7 +112,7 @@ export function Playground({ def }: { def: ComponentDefinition }) {
         </div>
         <aside aria-label="Code" className="flex min-h-0 flex-col border-l border-line bg-panel">
           <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-            <h2 className="text-[15px] font-bold">Take it home</h2>
+            <h2 className="text-[15px] font-bold">Get the code</h2>
           </div>
           <div className="min-h-0 flex-1">
             <ExportPanel def={def} values={values} />
@@ -157,7 +157,7 @@ function Related({ def }: { def: ComponentDefinition }) {
   return (
     <section className="border-t border-line bg-mist px-4 py-14 md:px-8 md:py-20">
       <div className="mx-auto max-w-[1600px]">
-        <h2 className="display mb-8 text-4xl md:text-5xl">Goes well with</h2>
+        <h2 className="display mb-8 text-4xl md:text-5xl">Related components</h2>
         <div className={SHELF_ROW}>
           {items.map((d, i) => (
             <div key={d.id} className={SHELF_ITEM}>

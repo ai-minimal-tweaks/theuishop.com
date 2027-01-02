@@ -7,7 +7,7 @@ export function generateStaticParams() {
   return BUILTIN_COMPONENTS.map((c) => ({ slug: c.id }));
 }
 
-export const metadata = { title: "Component documentation", description: "Props, JSON configuration, React source and usage." };
+export const metadata = { title: "Component documentation", description: "The settings, source code and usage instructions for this component." };
 
 export default function DocsPage() {
   return (

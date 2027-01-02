@@ -5,7 +5,7 @@ import { Troupe } from "@/components/people/Troupe";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
 import { CATEGORIES, SCHEMA_VERSION } from "@/lib/model";
 
-export const metadata: Metadata = { title: "Documentation", description: "How to use components from The UI Shop, the component schema, exports and the sandbox." };
+export const metadata: Metadata = { title: "Documentation", description: "How to add components from The UI Shop to a React, HTML or Tailwind project, and how the component format works." };
 
 const TOC = [
   ["getting-started", "Getting started"],
@@ -180,14 +180,14 @@ export default function DocsPage() {
 
         <article className="min-w-0 space-y-16 text-[16px] leading-7 text-muted [&_code]:font-mono [&_p>code]:rounded [&_p>code]:bg-fg/[.08] [&_p>code]:px-1 [&_p>code]:py-px [&_p>code]:text-[13px] [&_p>code]:text-fg [&_li>code]:rounded [&_li>code]:bg-fg/[.08] [&_li>code]:px-1 [&_li>code]:text-[13px] [&_li>code]:text-fg [&_section]:scroll-mt-24">
           <section id="getting-started">
-            <h1 className="display text-6xl text-fg md:text-[84px]">The manual</h1>
+            <h1 className="display text-[13vw] text-fg sm:text-6xl md:text-[84px]">Documentation</h1>
             <p className="mt-4 max-w-2xl">
-              Everything on the shelves works the same way. You get a running preview, a set of dials, and code you can paste straight into a project. Pick a component, adjust
-              it until it fits, then copy the format you need from the Take it home panel on the right.
+              The UI Shop is a library of animated components for websites. Each component has a page with a live preview, controls for its settings, and the code to copy into your
+              project. This is how to use one.
             </p>
-            <Step n={1}>Find a component on the <Link href="/components" className="text-fg underline underline-offset-4">components page</Link> and open its playground.</Step>
-            <Step n={2}>Change the controls on the left. The preview updates as you type and your settings are remembered.</Step>
-            <Step n={3}>Choose React, HTML/CSS, Tailwind or JSON and copy the code, or download everything as a ZIP. To take several at once, add them to your bag and download them together.</Step>
+            <Step n={1}>Choose a component on the <Link href="/components" className="text-fg underline underline-offset-4">components page</Link> and open it.</Step>
+            <Step n={2}>Change the settings. The preview updates as you go, and your settings are remembered in this browser.</Step>
+            <Step n={3}>In the Get the code panel (the Code tab on a phone), choose a format and copy the code, or download it as a ZIP. To download several components together, add them to your bag.</Step>
             <p className="mt-6">If you are starting from scratch, this creates a Next.js project ready for any export:</p>
             <div className="mt-3">
               <div className="relative">

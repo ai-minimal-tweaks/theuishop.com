@@ -170,7 +170,7 @@ export function LiveThumbnail({
           {poster ? null : heavy ? (
             <div className="on-ink flex flex-col items-center gap-2.5">
               <div className="h-16 w-16 rounded-full bg-lilac" />
-              <span className="text-xs text-muted">Hover to wake it up</span>
+              <span className="text-xs text-muted">Point here to play</span>
             </div>
           ) : (
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#8a8a92]/30 border-t-[#8a8a92]" />
@@ -190,13 +190,13 @@ export function BagButton({ id, full, className }: { id: string; full?: boolean;
   const packed = useStore((s) => s.bag.includes(id));
   return (
     <button
-      aria-label={packed ? "Take out of bag" : "Add to bag"}
+      aria-label={packed ? "Remove from bag" : "Add to bag"}
       aria-pressed={packed}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
         const now = actions.toggle("bag", id);
-        toast(now ? "In the bag" : "Put back on the shelf", { tone: now ? "success" : "default" });
+        toast(now ? "Added to your bag" : "Removed from your bag", { tone: now ? "success" : "default" });
       }}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-2 rounded-full border font-medium text-ink transition-[transform,background-color,border-color] active:scale-90",
@@ -222,7 +222,7 @@ export function HeartButton({ id, name, className }: { id: string; name: string;
         e.preventDefault();
         e.stopPropagation();
         const now = actions.toggle("saved", id);
-        toast(now ? "Saved for later" : "No longer saved", { tone: now ? "success" : "default" });
+        toast(now ? "Saved" : "Removed from saved", { tone: now ? "success" : "default" });
       }}
       className={cn("heart grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-ink transition-transform duration-300 active:scale-90", saved && "heart-on", className)}
     >

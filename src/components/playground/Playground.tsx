@@ -11,7 +11,7 @@ import { isBuiltin, useComponents } from "@/lib/registry";
 import { ControlsPanel } from "./ControlsPanel";
 import { PreviewStage } from "./PreviewStage";
 import { ExportPanel } from "./ExportPanel";
-import { ComponentCard, SaveButton, SHELF_ITEM, SHELF_ROW, SourceBadge } from "../library/ComponentCard";
+import { BagButton, ComponentCard, HeartButton, SHELF_ITEM, SHELF_ROW, SourceBadge } from "../library/ComponentCard";
 import { Button, cn, Segmented } from "../ui";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
@@ -75,7 +75,8 @@ export function Playground({ def }: { def: ComponentDefinition }) {
         <Link href={`/components/${def.id}/docs`} className="hidden h-10 items-center rounded-full px-4 text-sm font-bold text-muted hover:bg-mist hover:text-fg sm:inline-flex">
           Read the docs
         </Link>
-        <SaveButton id={def.id} full className="h-10" />
+        <HeartButton id={def.id} name={def.name} className="border border-line-strong" />
+        <BagButton id={def.id} full className="h-10" />
       </div>
 
       {sandboxError && (

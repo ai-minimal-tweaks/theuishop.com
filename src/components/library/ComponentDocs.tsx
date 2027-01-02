@@ -8,7 +8,7 @@ import { availableFormats, FORMAT_LABEL } from "@/lib/export/formats";
 import { useExport } from "../playground/ExportPanel";
 import { ComponentRenderer, isFill } from "./ComponentRenderer";
 import { CodeBlock } from "../ui/Code";
-import { SaveButton } from "./ComponentCard";
+import { BagButton, HeartButton } from "./ComponentCard";
 import { ComponentNotFound } from "../playground/PlaygroundLoader";
 import { GridSkeleton } from "./Skeletons";
 
@@ -71,7 +71,8 @@ function ComponentDocs({ def }: { def: ComponentDefinition }) {
             <Link href={`/components/${def.id}`} className="pill px-6 py-3 text-[16px]">
               Open playground
             </Link>
-            <SaveButton id={def.id} full className="h-12 px-6" />
+            <BagButton id={def.id} full className="h-12 px-6" />
+            <HeartButton id={def.id} name={def.name} className="!h-12 !w-12 border border-line-strong" />
           </div>
         </section>
 

@@ -5,7 +5,7 @@ import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "mo
 import { useComponents } from "@/lib/registry";
 import { useStore } from "@/lib/store";
 import { CATEGORIES, categoryLabel, type ComponentDefinition } from "@/lib/model";
-import { LiveThumbnail } from "./ComponentCard";
+import { HeartButton, LiveThumbnail } from "./ComponentCard";
 import { Troupe } from "../people/Troupe";
 
 /* --------------------------------- Frames --------------------------------- */
@@ -14,10 +14,11 @@ import { Troupe } from "../people/Troupe";
 function GalleryFrame({ def, note = true }: { def: ComponentDefinition; note?: boolean }) {
   const [hover, setHover] = useState(false);
   return (
-    <figure onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    <figure className="relative" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <Link href={`/components/${def.id}`} data-pick={def.name} className="block overflow-hidden rounded-3xl border border-line" aria-label={`Open ${def.name}`}>
         <LiveThumbnail def={def} active={hover} className="aspect-[16/11] w-full" />
       </Link>
+      <HeartButton id={def.id} name={def.name} className="absolute right-4 top-4 z-20" />
       <figcaption className="px-0.5 pt-4">
         <p className="text-[20px] font-bold leading-tight tracking-[-0.04em]">{def.name}</p>
         <p className="mt-1 text-[16px] leading-6 text-muted">{note ? def.description : categoryLabel(def.category)}</p>

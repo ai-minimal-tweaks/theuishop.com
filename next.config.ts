@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // Pictures keep their name when they are redrawn, so they are cached for a day and refreshed in the background.
+  redirects: async () => [
+    { source: "/saved", destination: "/bag", permanent: true },
+    { source: "/create", destination: "/components", permanent: false },
+  ],
   headers: async () =>
     ["/posters/:file*"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] })),
   turbopack: {

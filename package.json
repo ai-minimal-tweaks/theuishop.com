@@ -20,6 +20,7 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@uiw/react-codemirror": "^4.25.14",
+    "gsap": "^3.15.1",
     "jszip": "^3.10.2",
     "lucide-react": "^1.89.0",
     "motion": "^15.0.2",

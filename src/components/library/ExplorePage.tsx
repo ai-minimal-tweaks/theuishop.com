@@ -6,7 +6,7 @@ import { useComponents } from "@/lib/registry";
 import { useStore } from "@/lib/store";
 import { CATEGORIES, categoryLabel, type ComponentDefinition } from "@/lib/model";
 import { LiveThumbnail } from "./ComponentCard";
-import { cn } from "../ui";
+import { Troupe } from "../people/Troupe";
 
 /* --------------------------------- Frames --------------------------------- */
 
@@ -15,7 +15,7 @@ function GalleryFrame({ def, note = true }: { def: ComponentDefinition; note?: b
   const [hover, setHover] = useState(false);
   return (
     <figure onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <Link href={`/components/${def.id}`} className={cn("block overflow-hidden rounded-3xl border transition-colors duration-200", hover ? "border-cobalt" : "border-line")} aria-label={`Open ${def.name}`}>
+      <Link href={`/components/${def.id}`} data-pick={def.name} className="block overflow-hidden rounded-3xl border border-line" aria-label={`Open ${def.name}`}>
         <LiveThumbnail def={def} active={hover} className="aspect-[16/11] w-full" />
       </Link>
       <figcaption className="px-0.5 pt-4">
@@ -43,7 +43,7 @@ function Wall({ pieces }: { pieces: ComponentDefinition[] }) {
         <motion.ul key={i} style={still ? undefined : { x: i ? right : left }} className="flex w-max gap-4 px-4 md:gap-5">
           {row.map((d) => (
             <li key={d.id}>
-              <Link href={`/components/${d.id}`} aria-label={`Open ${d.name}`} className="group relative block w-[64vw] max-w-[430px] overflow-hidden rounded-3xl border border-line sm:w-[40vw]">
+              <Link href={`/components/${d.id}`} aria-label={`Open ${d.name}`} data-pick={d.name} className="group relative block w-[64vw] max-w-[430px] overflow-hidden rounded-3xl border border-line sm:w-[40vw]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/posters/${d.id}.webp`} alt="" width={800} height={547} className="aspect-[16/11] w-full object-cover" />
                 <span className="absolute inset-x-0 bottom-0 translate-y-full bg-cobalt px-5 py-3 text-[17px] font-medium text-white transition-transform duration-300 group-hover:translate-y-0 group-focus-visible:translate-y-0">{d.name}</span>
@@ -92,11 +92,23 @@ export function ExplorePage() {
   return (
     <div className="space-y-24 pb-10 md:space-y-36">
       <div>
-        <div className="px-4 pb-12 pt-14 text-center md:pb-16 md:pt-24">
+        <div className="px-4 pb-[130px] pt-14 text-center md:pb-[190px] md:pt-20">
           <h1 className="display text-[19vw] sm:text-[110px] lg:text-[150px]">Gallery</h1>
           <p className="mx-auto mt-4 max-w-[480px] text-[19px] leading-7 text-muted md:text-[22px] md:leading-8">Come in and look around. Nothing here is behind glass.</p>
         </div>
-        <Wall pieces={wall} />
+        <div className="relative">
+          <Troupe
+            className="top-0"
+            height={162}
+            cast={[
+              { who: "noor", at: 0.14, does: ["look", "think"], stroll: [0.05, 0.3] },
+              { who: "theo", at: 0.4, does: ["point", "look"], stroll: [0.3, 0.52], from: 900 },
+              { who: "mira", at: 0.64, does: "sip", with: "mug", face: -1, from: 700 },
+              { who: "kit", at: 0.84, does: ["look", "wave"], stroll: [0.7, 0.96], pace: 1.6, face: -1 },
+            ]}
+          />
+          <Wall pieces={wall} />
+        </div>
       </div>
 
       <Room title="The good wall" note="Our own favourites, hung at eye level. Point at one and it comes to life.">

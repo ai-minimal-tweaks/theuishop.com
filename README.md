@@ -27,6 +27,8 @@ npm run lint && npm run typecheck
 | Import & conversion | `src/lib/import/`, `src/components/create/ImportWizard.tsx` | 7-step wizard; React prop inference, CSS-variable mapping, Figma Make asset detection, security checks. |
 | Sandbox | `src/lib/sandbox/srcdoc.ts`, `src/components/library/SandboxFrame.tsx` | Imported code runs only in `sandbox="allow-scripts"` iframes (opaque origin) with a strict CSP. |
 | Local persistence | `src/lib/store.ts` | Bag, recent, user components and per-component configs in localStorage. |
+| The people | `src/components/people` | Eight original characters drawn as vector line art. `rig.ts` holds the poses, `cast.ts` who they are, `Person.ts` draws one, and `<Troupe>` puts them on any edge. |
+| Design-tool hover | `src/components/ui/Inspector.tsx` | Add `data-pick="Name"` to anything to give it the gliding selection frame and real size. |
 | Home ribbon | `src/components/home/Ribbon.tsx` | One flat ribbon drawn by the scroll. It visits every element marked `data-flow="x y"`, in order. |
 
 ## Brand

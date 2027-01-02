@@ -238,7 +238,7 @@ export function ComponentCard({ def, index = 0, enter = false, eager = false }: 
       onClick={() => router.push(href)}
       className={cn("group h-full min-w-0 cursor-pointer text-fg", enter && "card-in")}
     >
-      <div className={cn("overflow-hidden rounded-2xl border transition-colors duration-200", hover ? "border-cobalt" : "border-line")}>
+      <div data-pick={def.name} className="overflow-hidden rounded-2xl border border-line">
         <LiveThumbnail def={def} active={hover} eager={eager} className="aspect-[16/11] w-full" />
       </div>
       <div className="flex items-center gap-3 px-0.5 pt-3">

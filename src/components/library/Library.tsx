@@ -5,6 +5,7 @@ import { Search, X } from "lucide-react";
 import { useComponents } from "@/lib/registry";
 import { CATEGORIES, SOURCE_LABELS, type ComponentDefinition, type SourcePlatform } from "@/lib/model";
 import { ComponentCard } from "./ComponentCard";
+import { Troupe } from "../people/Troupe";
 import { Button, cn, EmptyState } from "../ui";
 
 type Sort = "picks" | "newest" | "name";
@@ -86,7 +87,14 @@ function Shop({ params }: { params: Pick<URLSearchParams, "get" | "toString"> })
 
   return (
     <div className="mx-auto flex w-full max-w-[1800px] flex-1 flex-col pb-20">
-      <div className="px-4 pb-7 pt-12 text-center md:px-8 md:pb-10 md:pt-20">
+      <div className="relative px-4 pb-7 pt-12 text-center md:px-8 md:pb-10 md:pt-20">
+        <Troupe
+          className="bottom-0"
+          cast={[
+            { who: "ida", at: 0.08, does: ["look", "think", "point"], stroll: [0.05, 0.2], from: 1000 },
+            { who: "ravi", at: 0.9, does: ["stand", "look"], stroll: [0.8, 0.95], face: -1, from: 1000 },
+          ]}
+        />
         <h1 className="display text-[13vw] sm:text-6xl md:text-[84px]">{activeLabel}</h1>
         <p className="mx-auto mt-4 max-w-xl text-[17px] leading-7 text-muted">
           Everything here is switched on. Point at a component to set it off, open it to change everything about it.

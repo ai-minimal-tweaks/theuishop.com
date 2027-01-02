@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CodeBlock } from "@/components/ui/Code";
+import { Troupe } from "@/components/people/Troupe";
 import { BUILTIN_COMPONENTS } from "@/lib/registry/definitions";
 import { CATEGORIES, SCHEMA_VERSION } from "@/lib/model";
 
@@ -189,7 +190,10 @@ export default function DocsPage() {
             <Step n={3}>Choose React, HTML/CSS, Tailwind or JSON and copy the code, or download everything as a ZIP. To take several at once, add them to your bag and download them together.</Step>
             <p className="mt-6">If you are starting from scratch, this creates a Next.js project ready for any export:</p>
             <div className="mt-3">
-              <CodeBlock code={NEXT_SETUP} lang="bash" filename="Terminal" />
+              <div className="relative">
+                <Troupe className="top-0" height={140} cast={[{ who: "theo", at: 0.76, does: "read", with: "book", face: -1, from: 600 }]} />
+                <CodeBlock code={NEXT_SETUP} lang="bash" filename="Terminal" />
+              </div>
             </div>
           </section>
 

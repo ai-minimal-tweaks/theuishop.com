@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/model";
+import { Troupe } from "../people/Troupe";
 
 const GROUPS: { title: string; links: [string, string][] }[] = [
   { title: "Browse", links: CATEGORIES.map((c) => [`/components?category=${c.id}`, c.label]) },
@@ -26,8 +27,16 @@ const GROUPS: { title: string; links: [string, string][] }[] = [
 export function Footer() {
   return (
     <footer className="bg-paper">
-      <div className="mx-auto w-full max-w-[1440px] px-5 pb-8 pt-16 md:px-8 md:pt-20">
-        <div className="grid gap-12 border-t border-line pt-12 lg:grid-cols-[1.2fr_2fr]">
+      <div className="mx-auto w-full max-w-[1440px] px-5 pb-8 pt-[170px] md:px-8 md:pt-[200px]">
+        <div className="relative grid gap-12 border-t border-line pt-12 lg:grid-cols-[1.2fr_2fr]">
+          <Troupe
+            className="top-0"
+            height={124}
+            cast={[
+              { who: "noor", at: 0.3, does: ["stand", "look"], cross: true },
+              { who: "theo", at: 0.72, does: ["stand", "wave", "think"], stroll: [0.55, 0.95], face: -1 },
+            ]}
+          />
           <div>
             <p className="max-w-xs text-[24px] font-bold leading-[1.1] tracking-[-0.045em]">Take it for a spin. Then take it home.</p>
             <p className="mt-3 max-w-xs text-[16px] leading-6 text-muted">Animated components you can try, tune and carry off as real code.</p>
@@ -50,7 +59,7 @@ export function Footer() {
           </div>
         </div>
         <Link href="/" aria-label="The UI Shop home" className="group mt-14 block overflow-hidden md:mt-20">
-          <span className="display block whitespace-nowrap text-center text-[16.8vw] leading-[1.06] text-fg transition-colors duration-300 group-hover:text-cobalt min-[1440px]:text-[250px]">The UI Shop</span>
+          <span data-pick="The UI Shop" className="wordmark display block whitespace-nowrap text-center text-[16.8vw] leading-[1.06] text-fg min-[1440px]:text-[250px]">The UI Shop</span>
         </Link>
       </div>
     </footer>

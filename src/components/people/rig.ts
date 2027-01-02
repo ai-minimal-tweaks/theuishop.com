@@ -12,9 +12,13 @@ export type Pose = {
   hx: number; hy: number; lean: number;
   /** Near foot (a), far foot (b): ankle position and tilt in degrees. */
   ax: number; ay: number; at: number; bx: number; by: number; bt: number;
+  /** How the toes of each foot bend against it, in degrees. */
+  ae: number; be: number;
+  /** How far the near hip and the near shoulder have turned forward. The far ones go back by as much. */
+  hips: number; chest: number;
   /** Near and far hands, measured from their shoulder. */
   px: number; py: number; qx: number; qy: number;
-  /** Which way each elbow bends: -1 back, 1 forward. */
+  /** Which way each elbow points: 1 back and down, as elbows do; -1 the other way, for an arm flung out behind. */
   pe: number; qe: number;
   /** Head tilt, where the eyes look (-1 to 1), and how wide the mouth is open (0 to 1). */
   tilt: number; lx: number; ly: number; mouth: number;
@@ -24,11 +28,11 @@ export const BONE = { thigh: 45, shin: 44, back: 55, upper: 33, fore: 32, neck: 
 /** Ankle height when a foot is flat on the ground. */
 export const ANKLE = -9;
 
-const { sin, cos, PI, max, min } = Math;
+const { sin, cos, max, min } = Math;
 export const clamp = (x: number, a = 0, b = 1) => min(b, max(a, x));
 const ease = (x: number) => x * x * (3 - 2 * x);
 
-export const STAND: Pose = { hx: 0, hy: -97.4, lean: 0.03, ax: -7, ay: ANKLE, at: 0, bx: 8, by: ANKLE, bt: 0, px: -3, py: 62, qx: 6, qy: 61, pe: -1, qe: -1, tilt: 0, lx: 0, ly: 0, mouth: 0 };
+export const STAND: Pose = { hx: 0, hy: -97.4, lean: 0.03, ax: -7, ay: ANKLE, at: 0, bx: 8, by: ANKLE, bt: 0, ae: 0, be: 0, hips: 0, chest: 0, px: -3, py: 62, qx: 6, qy: 61, pe: 1, qe: 1, tilt: 0, lx: 0, ly: 0, mouth: 0 };
 
 /** Two-bone reach. Returns the middle joint and the end, which stops short if the target is too far. */
 export function bend(from: Point, to: Point, a: number, b: number, side: number): [Point, Point] {
@@ -38,30 +42,6 @@ export function bend(from: Point, to: Point, a: number, b: number, side: number)
   dy /= d;
   const along = (a * a - b * b + l * l) / (2 * l), out = Math.sqrt(max(0, a * a - along * along)) * side;
   return [{ x: from.x + dx * along + dy * out, y: from.y + dy * along - dx * out }, { x: from.x + dx * l, y: from.y + dy * l }];
-}
-
-/* ------------------------------- walking ------------------------------- */
-
-/** How far the body travels in one full cycle of both legs. */
-export const STRIDE = 118;
-const PLANTED = 0.6;
-const REACH = STRIDE * PLANTED;
-
-function foot(u: number) {
-  u -= Math.floor(u);
-  if (u < PLANTED) {
-    // On the ground: heel first, then flat, then up on the toes.
-    const k = u / PLANTED;
-    return { x: REACH * (0.5 - k), y: ANKLE - 11 * ease(clamp((k - 0.68) / 0.32)), t: k < 0.16 ? -20 * (1 - k / 0.16) : 46 * ease(clamp((k - 0.66) / 0.34)) };
-  }
-  const k = (u - PLANTED) / (1 - PLANTED);
-  return { x: REACH * (-0.5 + ease(k)), y: ANKLE - 11 * (1 - k) - 15 * sin(PI * k), t: 46 - 66 * ease(k) };
-}
-
-/** `phase` counts whole cycles, so the feet never slide however fast the character goes. */
-export function walk(phase: number, swing = 1): Pose {
-  const a = foot(phase), b = foot(phase + 0.5), s = sin(phase * 2 * PI + 0.4);
-  return { ...STAND, hy: -94 + 2.4 * cos(phase * 4 * PI + 0.5), lean: 0.07, ax: a.x, ay: a.y, at: a.t, bx: b.x + 3, by: b.y, bt: b.t, px: -25 * s * swing, py: 56 - 5 * Math.abs(s), qx: 4 + 25 * s * swing, qy: 56 - 5 * Math.abs(s), tilt: 0.02 * cos(phase * 4 * PI) };
 }
 
 /* ------------------------------ everything else ------------------------------ */
@@ -81,7 +61,7 @@ export function act(name: Act, t: number): Pose {
       return { ...base, hy: -90 - up, ay: ANKLE - up * 1.1, by: ANKLE - up * 1.1, ax: -13, bx: 15, at: 34 * j, bt: 34 * j, px: -22 - 4 * j, py: -56, qx: 27 + 4 * j, qy: -56, pe: -1, qe: 1, tilt: -0.1, mouth: 1 };
     }
     case "look":
-      return { ...base, lean: -0.05, px: -14, py: 40, qx: 14, qy: 22, pe: -1, tilt: -0.16, ly: -0.8, lx: 0.5 };
+      return { ...base, lean: -0.05, px: -14, py: 40, qx: 14, qy: 22, tilt: -0.16, ly: -0.8, lx: 0.5 };
     case "sip": {
       const s = ease(clamp(sin(t * 1.1) * 2.4 - 0.6));
       return { ...base, qx: 30 - 7 * s, qy: 20 - 31 * s, tilt: -0.14 * s };
@@ -100,11 +80,11 @@ export function act(name: Act, t: number): Pose {
       return { ...base, px: -15, py: -61, qx: 27, qy: -59, pe: -1, qe: 1, tilt: 0.02 };
     case "ride": {
       const s = sin(t * 2.6);
-      return { ...base, hx: -3, hy: -79 + 3 * s, lean: 0.22, ax: -27, ay: ANKLE, bx: 25, by: ANKLE, px: -46, py: 12 + 7 * s, qx: 47, qy: 8 - 7 * s, tilt: -0.12, mouth: 0.6 };
+      return { ...base, hx: -3, hy: -79 + 3 * s, lean: 0.22, ax: -27, ay: ANKLE, bx: 25, by: ANKLE, px: -46, py: 12 + 7 * s, pe: -1, qx: 47, qy: 8 - 7 * s, tilt: -0.12, mouth: 0.6 };
     }
     case "dangle": {
       const s = sin(t * 11), c = cos(t * 11);
-      return { ...base, hy: -98, lean: 0.05 * s, ax: -9 + 13 * s, ay: -16 - 6 * c, at: 28 + 18 * s, bx: 9 - 13 * s, by: -16 + 6 * c, bt: 28 - 18 * s, px: -44, py: -28 + 9 * c, qx: 46, qy: -28 - 9 * c, qe: 1, mouth: 1, tilt: 0.05 * c };
+      return { ...base, hy: -98, lean: 0.05 * s, ax: -9 + 13 * s, ay: -16 - 6 * c, at: 28 + 18 * s, bx: 9 - 13 * s, by: -16 + 6 * c, bt: 28 - 18 * s, px: -44, py: -28 + 9 * c, pe: -1, qx: 46, qy: -28 - 9 * c, qe: 1, mouth: 1, tilt: 0.05 * c };
     }
     case "draw":
       return { ...base, lean: 0.1, qx: 46 + 9 * sin(t * 5.3), qy: -6 + 15 * sin(t * 2.3), px: 10, py: 50, tilt: 0.02 };

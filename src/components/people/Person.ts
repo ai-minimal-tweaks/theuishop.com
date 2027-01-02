@@ -60,8 +60,10 @@ class Tube {
   }
 }
 
-const SHOE = "M-8-6C-9 2-9 6-8 9H17C20 9 21 5 17 2 12-1 8-3 6-8Z";
-const SOLE = "M-8.6 9H18.4";
+/* A shoe, measured from the ankle. Its front part bends at the ball of the foot. */
+const fold = (x: number, y: number, deg: number) => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return `${f(8 + (x - 8) * c - (y - 9) * s)} ${f(9 + (x - 8) * s + (y - 9) * c)}`; };
+const shoe = (toe: number) => `M-8-6C-9 2-9 6-8 9H8L${fold(17, 9, toe)}C${fold(20, 9, toe)} ${fold(21, 5, toe)} ${fold(17, 2, toe)} ${fold(12, -1, toe * 0.6)} 8-3 6-8Z`;
+const sole = (toe: number) => `M-8.6 9H8L${fold(18.4, 9, toe)}`;
 
 /* ---------------------------------- hair ---------------------------------- */
 
@@ -85,8 +87,8 @@ export class Person {
   private ink = make("g", { "stroke-linecap": "round", "stroke-linejoin": "round" }, this.root);
   private farArm: { skin?: Tube; sleeve: Tube; hand: SVGElement; seam?: SVGElement };
   private nearArm: { skin?: Tube; sleeve: Tube; hand: SVGElement; seam?: SVGElement };
-  private farLeg: { skin: Tube; cloth?: Tube; shoe: SVGElement; seam?: SVGElement };
-  private nearLeg: { skin: Tube; cloth?: Tube; shoe: SVGElement; seam?: SVGElement };
+  private farLeg: { skin: Tube; cloth?: Tube; shoe: SVGElement; upper: SVGElement; sole: SVGElement; toe: number; seam?: SVGElement };
+  private nearLeg: { skin: Tube; cloth?: Tube; shoe: SVGElement; upper: SVGElement; sole: SVGElement; toe: number; seam?: SVGElement };
   private torso: SVGElement;
   private detail: SVGElement;
   private folds: SVGElement;
@@ -110,6 +112,8 @@ export class Person {
   private blink = 0;
   private nextBlink = 1 + Math.random() * 3;
   prop: Prop | null = null;
+  /** Which way the head faces against the body: 1 the same way, -1 over the shoulder. */
+  glance = 1;
   readonly height: number;
 
   constructor(readonly look: Look) {
@@ -125,12 +129,12 @@ export class Person {
     };
     const leg = (far: boolean) => {
       const g = make("g", {}, ink), skin = new Tube(g, 6.5, L.on === "socks" ? L.colour : PAPER, "butt");
-      const shoe = make("g", {}, g), cloth = L.bottom === "trousers" ? new Tube(g, 16, fill(L.bottomTone), "butt") : undefined;
-      make("path", { d: SHOE, fill: L.on === "shoes" ? L.colour : fill(L.shoes), stroke: INK, "stroke-width": LINE }, shoe);
-      make("path", { d: SOLE, stroke: INK, "stroke-width": LINE + 1.2, fill: "none" }, shoe);
-      make("path", { d: "M5-3L10 0M3 0L7 3", stroke: L.on === "shoes" ? INK : other(L.shoes), "stroke-width": 2, fill: "none" }, shoe);
+      const g2 = make("g", {}, g), cloth = L.bottom === "trousers" ? new Tube(g, 16, fill(L.bottomTone), "butt") : undefined;
+      const upper = make("path", { d: shoe(0), fill: L.on === "shoes" ? L.colour : fill(L.shoes), stroke: INK, "stroke-width": LINE }, g2);
+      const under = make("path", { d: sole(0), stroke: INK, "stroke-width": LINE + 1.2, "stroke-linejoin": "round", fill: "none" }, g2);
+      make("path", { d: "M5-3L10 0M3 0L7 3", stroke: L.on === "shoes" ? INK : other(L.shoes), "stroke-width": 2, fill: "none" }, g2);
       const seam = !far && cloth && L.bottomTone === "black" ? make("path", { fill: "none", stroke: PAPER, "stroke-width": 1.9 }, g) : undefined;
-      return { skin, cloth, shoe, seam };
+      return { skin, cloth, shoe: g2, upper, sole: under, toe: 0, seam };
     };
     this.underfoot = make("g", {}, ink);
     this.farArm = arm(true);
@@ -233,10 +237,10 @@ export class Person {
     const p = this.pose, L = this.look, set = (n: Element | undefined, k: string, v: string) => n?.setAttribute(k, v);
     const H = { x: p.hx, y: p.hy }, ux = Math.sin(p.lean), uy = -Math.cos(p.lean), vx = -uy, vy = ux;
     const at = (u: number, v: number): Point => ({ x: H.x + ux * u + vx * v, y: H.y + uy * u + vy * v });
-    const S = at(BONE.back, 0), sa = at(BONE.back - 9, -5), sb = at(BONE.back - 9, 8);
+    const S = at(BONE.back, 0), sa = at(BONE.back - 9, -5 + p.chest), sb = at(BONE.back - 9, 8 - p.chest);
 
     /* Legs */
-    const hips = [at(1, -3), at(1, 5)], feet = [{ x: p.ax, y: p.ay }, { x: p.bx, y: p.by }], knees: Point[] = [];
+    const hips = [at(1, -3 + p.hips), at(1, 5 - p.hips)], feet = [{ x: p.ax, y: p.ay }, { x: p.bx, y: p.by }], knees: Point[] = [];
     [this.nearLeg, this.farLeg].forEach((g, i) => {
       const [k, e] = bend(hips[i], feet[i], BONE.thigh, BONE.shin, 1);
       knees.push(k);
@@ -245,6 +249,12 @@ export class Person {
       g.skin.set([g.cloth ? hem : hips[i], ...(g.cloth ? [] : [k]), e]);
       g.cloth?.set([hips[i], k, hem]);
       set(g.shoe, "transform", `translate(${f(e.x)} ${f(e.y)}) rotate(${f(i ? p.bt : p.at)})`);
+      const toe = i ? p.be : p.ae;
+      if (Math.abs(toe - g.toe) > 0.4) {
+        g.toe = toe;
+        set(g.upper, "d", shoe(toe));
+        set(g.sole, "d", sole(toe));
+      }
       if (g.seam) {
         // A white crease keeps one black leg apart from the other.
         const a = beside(hips[i], k, mid(hips[i], k, 0.34), 7.2), b = beside(hips[i], k, k, 7), c = beside(k, e, mid(k, e, 0.8), 7);
@@ -276,7 +286,7 @@ export class Person {
     /* Neck and head */
     const a = p.lean * 0.45 + p.tilt, C = { x: S.x + Math.sin(a) * BONE.neck + 2, y: S.y - Math.cos(a) * BONE.neck };
     this.neck.set([at(k - 4, 0), mid(S, C, 0.6)]);
-    set(this.head, "transform", `translate(${f(C.x)} ${f(C.y)}) rotate(${f((a * 180) / Math.PI)})`);
+    set(this.head, "transform", `translate(${f(C.x)} ${f(C.y)}) rotate(${f((a * 180) / Math.PI)})${this.glance === 1 ? "" : ` scale(${this.glance.toFixed(2)} 1)`}`);
     this.nextBlink -= dt;
     if (this.nextBlink < 0) { this.nextBlink = 1.6 + Math.random() * 3.6; this.blink = 1; }
     this.blink = Math.max(0, this.blink - dt * 7);

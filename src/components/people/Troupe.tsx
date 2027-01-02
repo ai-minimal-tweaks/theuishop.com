@@ -10,7 +10,8 @@ import { useEffect, useRef } from "react";
 import { cn } from "../ui";
 import { CAST, type Look, type Prop, type Who } from "./cast";
 import { Person } from "./Person";
-import { act, type Act, clamp, follow, type Pose, STRIDE, walk } from "./rig";
+import { EASY, Gait } from "./gait";
+import { act, type Act, clamp, follow, type Pose, STAND } from "./rig";
 
 export type Part = {
   who: Who;
@@ -32,6 +33,10 @@ export type Part = {
 
 const NS = "http://www.w3.org/2000/svg";
 const SEATED: Act[] = ["sit", "type", "read"];
+/** Acts that place the feet themselves. In all the others they are on the floor, and move by stepping. */
+const FREE: Act[] = [...SEATED, "cheer", "ride", "dangle"];
+/** Seconds to turn round on the spot. */
+const TURN = 0.46;
 
 /* One clock for everyone on the page. */
 const clock = new Set<(dt: number, now: number) => void>();
@@ -61,11 +66,15 @@ class Actor {
   private y = 0;
   private vx = 0;
   private vy = 0;
-  private face: number;
-  private turn: number;
+  /** Which way they are facing, and how far into a turn towards it they are (1: done). */
+  private side: number;
+  private turned = 1;
   private goal: number | null = null;
   private rest = 0.6 + Math.random() * 2.5;
-  private phase = Math.random();
+  private gait: Gait;
+  /** What they would look like standing still; the walk is laid over this. */
+  private soft: Pose = { ...STAND };
+  private gaze = { x: 0, y: 0, tilt: 0, w: 0 };
   private speed = 0;
   private sway = 0;
   private cheer = 0;
@@ -81,10 +90,13 @@ class Actor {
     const look = CAST[part.who] as Look;
     this.person = new Person(look);
     this.size = look.size ?? 1;
+    this.gait = new Gait(this.size < 0.9 ? 1.2 : 1);
     this.person.hold(part.with ?? null, part.label);
     this.now = this.choose();
-    this.face = this.turn = part.face ?? 1;
+    this.side = part.face ?? 1;
     Object.assign(this.person.pose, act(this.now, this.since));
+    Object.assign(this.soft, this.person.pose);
+    this.gait.adopt(this.soft);
     const hit = document.createElementNS(NS, "rect");
     const seat = SEATED.includes(this.now), h = seat ? 165 : this.person.height + 6;
     for (const [k, v] of Object.entries({ x: -38, y: seat ? -125 : -h, width: 80, height: h, fill: "transparent" })) hit.setAttribute(k, String(v));
@@ -124,11 +136,49 @@ class Actor {
     this.falling = true;
   }
 
+  /** Face the other way. Returns true once they do. */
+  private facing(side: number) {
+    if (side && side !== this.side && this.turned >= 1) {
+      this.side = side;
+      this.turned = 0;
+    }
+    return this.turned >= 1;
+  }
+  /** Where they would like to be going, and how fast, in pixels a second. */
+  private stroll(dt: number) {
+    const part = this.part, [a, b] = part.cross ? [-0.1, 1.1] : (part.stroll ?? [part.at, part.at]);
+    if ((part.stroll || part.cross) && this.goal === null) {
+      this.rest -= dt;
+      if (part.cross) this.goal = this.side > 0 ? b * this.width : a * this.width;
+      else if (this.rest < 0 && this.gait.still) {
+        // Somewhere else on their patch, far enough to be worth the walk.
+        const lo = a * this.width, hi = b * this.width, to = lo + Math.random() * (hi - lo);
+        this.goal = Math.abs(to - this.x) < 90 ? (this.x - lo > hi - this.x ? lo : hi) : to;
+      }
+    }
+    if (this.goal === null) return 0;
+    const gap = this.goal - this.x, far = (part.cross ? gap * this.side : Math.abs(gap)) / this.scale;
+    if (far < 1.5) {
+      if (part.cross) this.x = this.side > 0 ? a * this.width : b * this.width;
+      else {
+        this.now = this.choose();
+        this.since = 0;
+      }
+      this.goal = null;
+      this.rest = 2.5 + Math.random() * 4.5;
+      return part.cross ? this.speed : 0;
+    }
+    if (!this.facing(Math.sign(gap))) return 0;
+    // Short legs are quicker for their size. Everyone slows down over the last step.
+    const cruise = (EASY * clamp(part.pace ?? 1, 0.7, 1.2)) / Math.sqrt(this.size);
+    return part.cross ? cruise : Math.min(cruise, Math.sqrt(2 * 190 * far) + 8);
+  }
+
   step(dt: number, t: number) {
-    const P = this.person, part = this.part, k = this.scale;
+    const P = this.person, part = this.part, k = this.scale, { soft, gait } = this;
     this.since += dt;
-    let want: Pose, rate = 11;
     const hands = P.prop && P.prop !== "laptop" && P.prop !== "book";
+    let doing: Act = this.now, when = this.since, rate = 11, want = 0;
     if (this.held) {
       // Carried: hang from the pointer, legs kicking, and trail a little behind it.
       const tx = this.held.x + this.held.dx, ty = this.held.y + this.held.dy, px = this.x;
@@ -137,14 +187,13 @@ class Actor {
       this.vx += ((this.x - px) / Math.max(dt, 0.004) - this.vx) * 0.2;
       this.vy = 0;
       this.sway += (clamp(-this.vx / 700, -1, 1) - this.sway) * 0.15;
-      want = act("dangle", t);
-      rate = 15;
+      [doing, when, rate] = ["dangle", t, 15];
     } else if (this.falling) {
       this.vy += 2400 * dt;
       this.x += this.vx * dt;
       this.y += this.vy * dt;
       this.vx *= Math.exp(-1.5 * dt);
-      want = act("dangle", t);
+      [doing, when] = ["dangle", t];
       if (this.y >= 0) {
         this.y = 0;
         if (this.vy > 420) this.vy *= -0.24;
@@ -158,65 +207,71 @@ class Actor {
       }
     } else if (this.cheer > 0) {
       this.cheer -= dt;
-      want = act("cheer", t + part.at * 7);
+      [doing, when, rate] = ["cheer", t + part.at * 7, 18];
+    } else if (this.over && !hands && !SEATED.includes(this.now)) [doing, when] = ["wave", t];
+    else if (!this.over) want = this.stroll(dt);
+
+    const free = FREE.includes(doing);
+    if (free) {
+      // The legs are doing something else. They carry on from wherever the walk left them.
+      if (gait.weight) Object.assign(soft, P.pose);
       this.speed = 0;
-      rate = 18;
-    } else if (this.over && !hands && !SEATED.includes(this.now)) {
-      want = act("wave", t);
-      this.speed = 0;
+      follow(soft, act(doing, when), rate, dt);
+      gait.adopt(soft);
+      Object.assign(P.pose, soft);
+      if (!this.held) this.sway += (0.08 * Math.sin(t * 1.3) - this.sway) * 0.14;
     } else {
-      const [a, b] = part.cross ? [-0.1, 1.1] : (part.stroll ?? [part.at, part.at]);
-      if ((part.stroll || part.cross) && this.goal === null) {
-        this.rest -= dt;
-        if (part.cross) this.goal = this.face > 0 ? b * this.width : a * this.width;
-        else if (this.rest < 0) {
-          // Somewhere else on their patch, far enough to be worth the walk.
-          const lo = a * this.width, hi = b * this.width, to = lo + Math.random() * (hi - lo);
-          this.goal = Math.abs(to - this.x) < 90 ? (this.x - lo > hi - this.x ? lo : hi) : to;
-        }
+      // Speed builds over the first step and is lost over the last.
+      this.speed = want > this.speed ? Math.min(want, this.speed + 230 * dt) : Math.max(want, this.speed - 300 * dt);
+      const goal = this.goal;
+      if (this.speed > 1 && goal !== null) this.x += this.side * (part.cross ? this.speed * dt * k : Math.min(Math.abs(goal - this.x), this.speed * dt * k));
+      const idle = act(doing, when);
+      follow(soft, idle, rate, dt);
+      Object.assign(P.pose, soft);
+      gait.step(dt, this.speed, [idle.ax, idle.bx]);
+      gait.write(P.pose, dt);
+      // Whatever they carry keeps its hand, or both.
+      const load = P.prop === "board" ? act("carry", t) : P.prop === "mug" ? act("sip", 0) : null;
+      if (load && gait.weight) {
+        const w = gait.weight, hold = (key: "px" | "py" | "qx" | "qy" | "pe" | "qe") => (P.pose[key] += (load[key] - P.pose[key]) * w);
+        if (P.prop === "board") { hold("px"); hold("py"); hold("pe"); }
+        hold("qx"); hold("qy"); hold("qe");
       }
-      const gap = this.goal === null ? 0 : this.goal - this.x, far = Math.abs(gap), cruise = 62 * (part.pace ?? 1) * (k / 0.8);
-      const target = this.goal === null || this.over ? 0 : Math.min(cruise, far * 1.9 + 10);
-      this.speed += (target - this.speed) * (1 - Math.exp(-5 * dt));
-      if (this.goal !== null) {
-        if (!this.over) this.turn = Math.sign(gap) || this.turn;
-        this.x += Math.sign(gap) * Math.min(far, this.speed * dt);
-        this.phase += (this.speed * dt) / (STRIDE * k);
-        if (far < 3) {
-          if (part.cross) this.x = this.face > 0 ? a * this.width : b * this.width;
-          this.goal = null;
-          this.now = this.choose();
-          this.since = 0;
-          this.rest = 2.5 + Math.random() * 4.5;
-        }
-      }
-      const going = clamp(this.speed / (cruise * 0.55)), idle = act(this.now, this.since);
-      if (going > 0.02) {
-        want = walk(this.phase);
-        rate = 34;
-        const carry = P.prop === "board" ? act("carry", t) : P.prop === "mug" ? act("sip", 0) : null;
-        if (carry) Object.assign(want, { px: P.prop === "board" ? carry.px : want.px, py: P.prop === "board" ? carry.py : want.py, qx: carry.qx, qy: carry.qy, qe: carry.qe });
-        if (going < 1) for (const key in want) want[key as keyof Pose] = idle[key as keyof Pose] + (want[key as keyof Pose] - idle[key as keyof Pose]) * going;
-      } else want = idle;
-      this.sway += ((going > 0.1 ? 0.35 + 0.3 * Math.sin(this.phase * 4 * Math.PI) : 0.08 * Math.sin(t * 1.3)) - this.sway) * 0.14;
+      this.sway += ((gait.weight > 0.05 ? gait.sway : 0.08 * Math.sin(t * 1.3)) - this.sway) * (1 - Math.exp(-12 * dt));
     }
-    this.face += (this.turn - this.face) * (1 - Math.exp(-13 * dt));
-    if (this.eye && !this.held) {
-      const dx = (this.eye.x - this.x) * Math.sign(this.turn), dy = this.eye.y - (this.y - P.height * k * 0.88), d = Math.hypot(dx, dy);
-      if (d < 420) {
-        const w = clamp((420 - d) / 200);
-        want.lx += (clamp(dx / 90, -1, 1) - want.lx) * w;
-        want.ly += (clamp(dy / 90, -1, 1) - want.ly) * w;
-        want.tilt += clamp(dy / 900, -0.14, 0.14) * w;
-      }
+    if (this.turned < 1) {
+      this.turned = Math.min(1, this.turned + dt / TURN);
+      if (!free) gait.pivot(P.pose, this.turned);
     }
-    follow(P.pose, want, rate, dt);
+    this.watch(dt);
     this.show(dt);
   }
+  /** The eyes, and then the head, go to a pointer that comes near. */
+  private watch(dt: number) {
+    const g = this.gaze, p = this.person.pose, k = this.scale;
+    let w = 0;
+    if (this.eye && !this.held) {
+      const dx = (this.eye.x - this.x) * this.side, dy = this.eye.y - (this.y - this.person.height * k * 0.88);
+      w = clamp((420 - Math.hypot(dx, dy)) / 200);
+      if (w) {
+        const ease = 1 - Math.exp(-11 * dt);
+        g.x += (clamp(dx / 90, -1, 1) - g.x) * ease;
+        g.y += (clamp(dy / 90, -1, 1) - g.y) * ease;
+        g.tilt += (clamp(dy / 900, -0.14, 0.14) - g.tilt) * ease;
+      }
+    }
+    g.w += (w - g.w) * (1 - Math.exp(-8 * dt));
+    p.lx += (g.x - p.lx) * g.w;
+    p.ly += (g.y - p.ly) * g.w;
+    p.tilt += g.tilt * g.w;
+  }
   show(dt: number) {
+    // The head goes first and the body comes after it. Seen from the front a person is not much narrower, so neither ever gets thin.
+    const k = this.turned, round = (at: number, wide: number) => (k < at ? -1 : 1) * (1 - 0.34 * Math.max(0, Math.cos(clamp((k - at) / wide, -1, 1) * Math.PI * 0.5))), body = k < 1 ? round(0.56, 0.44) : 1;
+    this.person.glance = k < 1 ? round(0.24, 0.24) / body : 1;
     this.person.draw(dt, this.sway);
-    const flip = Math.abs(this.face) < 0.12 ? 0.12 * Math.sign(this.face || 1) : this.face, lean = this.held ? clamp(this.vx / 60, -26, 26) : 0;
-    this.g.setAttribute("transform", `translate(${this.x.toFixed(1)} ${this.y.toFixed(1)}) rotate(${lean.toFixed(1)} 0 ${(-150 * this.scale).toFixed(0)}) scale(${(this.scale * flip).toFixed(3)} ${this.scale.toFixed(3)})`);
+    const face = this.side * body, lean = this.held ? clamp(this.vx / 60, -26, 26) : 0;
+    this.g.setAttribute("transform", `translate(${this.x.toFixed(2)} ${this.y.toFixed(1)}) rotate(${lean.toFixed(1)} 0 ${(-150 * this.scale).toFixed(0)}) scale(${(this.scale * face).toFixed(3)} ${this.scale.toFixed(3)})`);
   }
 }
 
